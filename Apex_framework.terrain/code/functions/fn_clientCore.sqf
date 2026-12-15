@@ -61,7 +61,7 @@ private [
 	'_QS_module_radioChannelManager_aircraftChannel','_QS_module_radioChannelManager_checkState','_QS_terminalVelocity','_d49','_QS_buttonCtrl',
 	'_QS_module_49Opened','_defaultUniform','_QS_worldName','_QS_worldSize','_QS_pilotBabysitter','_QS_maxTimeOnGround','_QS_warningTimeOnGround','_QS_currentTimeOnGround',
 	'_QS_secondsCounter','_QS_productVersion','_QS_productVersionSync','_QS_action_pushVehicle','_QS_action_pushVehicle_text','_QS_action_pushVehicle_array',
-	'_QS_interaction_pushVehicle','_QS_afkTimer','_QS_afkTimer_playerThreshold','_QS_posWorldPlayer','_QS_action_createBoat','_QS_action_createBoat_text','_QS_action_createBoat_array','_QS_interaction_createBoat',
+	'_QS_interaction_pushVehicle','_QS_afkTimer','_QS_posWorldPlayer','_QS_action_createBoat','_QS_action_createBoat_text','_QS_action_createBoat_array','_QS_interaction_createBoat',
 	'_QS_clientDynamicGroups','_QS_clientDynamicGroups_delay','_QS_clientDynamicGroups_checkDelay','_QS_playerGroup','_QS_clientDynamicGroups_testGrp','_QS_module_swayManager','_QS_module_swayManager_delay',
 	'_QS_module_swayManager_checkDelay','_QS_module_swayManager_secWepSwayCoef','_QS_action_sit','_QS_action_sit_text','_QS_action_sit_array','_QS_interaction_sit',
 	'_QS_action_sit_chairTypes','_QS_clientOwner','_QS_module_taskManager','_QS_module_taskManager_delay','_QS_module_taskManager_checkDelay','_QS_module_taskManager_simpleTasks','_QS_moveTime','_QS_module_taskManager_currentTask',
@@ -941,9 +941,11 @@ _QS_maxTimeOnGround = 360;
 _QS_warningTimeOnGround = 180;
 _QS_currentTimeOnGround = 0;
 _QS_secondsCounter = time + 1;
-_QS_afkTimer = 900;
+_QS_afkTimer = 1800;
+private _afkRoleState = [];
+private _pilotAfkTimeout = 0;
+private _pilotAfkRetryAt = 0;
 _kicked = FALSE;
-_QS_afkTimer_playerThreshold = 20;
 _QS_afkTimer_playerPos = _QS_posWorldPlayer;
 private _crvs = ['crv'] call (missionNamespace getVariable 'QS_data_listVehicles');
 private _craterDecals = ['crater_decals_1'] call QS_data_listOther;
@@ -1753,12 +1755,12 @@ for '_z' from 0 to 1 step 0 do {
 			_QS_player = player;
 		};
 		_iAmPilot = _QS_player getUnitTrait 'QS_trait_pilot';
-		_QS_afkTimer = 900;
-		if (_iAmPilot) then {
-			_QS_afkTimer = 600;
-		};
-		if (_QS_player getUnitTrait 'QS_trait_fighterPilot') then {
-			_QS_afkTimer = 360;
+		private _acceptedRole = localNamespace getVariable ['QS_roleAccepted',[]];
+		if (_acceptedRole isNotEqualTo _afkRoleState) then {
+			_afkRoleState = _acceptedRole;
+			_pilotAfkTimeout = ['PILOT_AFK_TIMEOUT',_afkRoleState param [5,'']] call _fn_roles;
+			_QS_afkTimer = [1800,_pilotAfkTimeout] select (_pilotAfkTimeout > 0);
+			_pilotAfkRetryAt = 0;
 		};
 		QS_player = missionNamespace getVariable ['BIS_fnc_moduleRemoteControl_unit',_QS_player];
 		_QS_posWorldPlayer = getPosWorld _QS_player;
@@ -5053,36 +5055,48 @@ for '_z' from 0 to 1 step 0 do {
 							};
 						};
 					};
-					if ((_QS_uiTime - _QS_afkTimer) >= (uiNamespace getVariable ['QS_client_afkTimeout',-1])) then {
-						if (!(_QS_isAdmin)) then {
-							if (!(_kicked)) then {
-								_kicked = _true;
-								with uiNamespace do {
-									0 spawn {
-										[
-											localize 'STR_QS_Menu_115',
-											localize 'STR_QS_Menu_109',
-											TRUE, 
-											FALSE, 
-											(findDisplay 46), 
-											FALSE, 
-											FALSE 
-										] call (missionNamespace getVariable 'BIS_fnc_GUImessage');
-									};
-								};
-								[33,_QS_clientOwner,_profileName] remoteExec ['QS_fnc_remoteExec',2,_false];
-							};
-						};
-					} else {
-						if (
-							(_QS_posWorldPlayer isNotEqualTo _QS_afkTimer_playerPos) ||
-							{((_QS_cameraPosition2D distance2D [(positionCameraToWorld [0,0,0]) # 0,(positionCameraToWorld [0,0,0]) # 2]) > 1)} ||
-							{(!isNull curatorCamera)}
-						) then {
-							uiNamespace setVariable ['QS_client_afkTimeout',diag_tickTime];
-							_QS_afkTimer_playerPos = _QS_posWorldPlayer;
+				};
+			};
+		};
+
+		// AFK timeouts apply at every player count.
+		if (_QS_pilotBabysitter) then {
+			if ((_QS_uiTime - _QS_afkTimer) >= (uiNamespace getVariable ['QS_client_afkTimeout',-1])) then {
+				if (!(_QS_isAdmin)) then {
+					if (_afkRoleState isNotEqualTo (localNamespace getVariable ['QS_roleAccepted',[]])) exitWith {};
+					if (_pilotAfkTimeout > 0) exitWith {
+						if ((_QS_uiTime >= _pilotAfkRetryAt) && {(_afkRoleState # 0) isEqualTo player} && {alive player}) then {
+							// Retry a lost request only while the same assignment is still idle.
+							_pilotAfkRetryAt = _QS_uiTime + 10;
+							[33,_QS_clientOwner,_profileName,_afkRoleState] remoteExecCall ['QS_fnc_remoteExec',2,_false];
 						};
 					};
+					if (!(_kicked)) then {
+						_kicked = _true;
+						with uiNamespace do {
+							0 spawn {
+								[
+									localize 'STR_QS_Menu_115',
+									localize 'STR_QS_Menu_109',
+									TRUE,
+									FALSE,
+									(findDisplay 46),
+									FALSE,
+									FALSE
+								] call (missionNamespace getVariable 'BIS_fnc_GUImessage');
+							};
+						};
+						[33,_QS_clientOwner,_profileName] remoteExec ['QS_fnc_remoteExec',2,_false];
+					};
+				};
+			} else {
+				if (
+					(_QS_posWorldPlayer isNotEqualTo _QS_afkTimer_playerPos) ||
+					{((_QS_cameraPosition2D distance2D [(positionCameraToWorld [0,0,0]) # 0,(positionCameraToWorld [0,0,0]) # 2]) > 1)} ||
+					{(!isNull curatorCamera)}
+				) then {
+					uiNamespace setVariable ['QS_client_afkTimeout',diag_tickTime];
+					_QS_afkTimer_playerPos = _QS_posWorldPlayer;
 				};
 			};
 		};

@@ -8102,6 +8102,9 @@ _____________________________________________________________-->
         <Key ID="STR_QS_Menu_235">
             <Original>Side Mission Base</Original>
         </Key>
+        <Key ID="STR_QS_Menu_236">
+            <Original>You have been reassigned to Rifleman and returned to Main Base due to inactivity. Your pilot slot has been released.</Original>
+        </Key>
     </Container>
     <Container name="QS_xml_roles">
         <Key ID="STR_QS_Role_000">

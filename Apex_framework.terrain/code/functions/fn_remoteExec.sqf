@@ -1055,16 +1055,25 @@ if (_case < 40) exitWith {
 			};
 		};
 	};
-	/*/===== AFK kick/*/
-	if (_case isEqualTo 33) then {
+	/*/===== AFK timeout/*/
+	if (_case isEqualTo 33) exitWith {
 		params ['','_cid','_profileName'];
-		if (isDedicated) then {
-			if (_rxID isEqualTo _cid) then {
-				diag_log format ['***** ADMIN ***** %1 ***** %2 kicked for AFK timeout *****',time,_profileName];
-				['systemChat',(format ['%2 %1 %3',_profileName,localize 'STR_QS_Chat_144',localize 'STR_QS_Chat_145'])] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
-				([] call (uiNamespace getVariable 'QS_fnc_serverCommandPassword')) serverCommand (format ['#kick %1 AFK timeout',_cid]);
-			};
+		if (!isDedicated || {!_clientToServer} || {_rxID isNotEqualTo _cid}) exitWith {};
+		// A stale or rejected pilot request must never fall through to the kick.
+		if ((count _this) > 3) exitWith {
+			private _expected = _this param [3,[],[[]]];
+			private _unit = _expected param [0,objNull,[objNull]];
+			if (isNull _unit || {!isPlayer _unit} || {owner _unit isNotEqualTo _rxID}) exitWith {};
+			private _state = _unit getVariable ['QS_roleState',[]];
+			if ((count _state) isNotEqualTo 6 || {_state isNotEqualTo _expected}) exitWith {};
+			if ((_state # 2) isNotEqualTo (_unit getVariable ['QS_roleSession',-1])) exitWith {};
+			if ((['PILOT_AFK_TIMEOUT',_state # 5] call QS_fnc_roles) <= 0) exitWith {};
+			if ((_state # 1) in (['ALL'] call QS_fnc_whitelist)) exitWith {};
+			['HANDLE',['HANDLE_REQUEST_ROLE',_state # 1,WEST,'rifleman',_unit,FALSE,TRUE,'pilot_afk',_state]] call QS_fnc_roles;
 		};
+		diag_log format ['***** ADMIN ***** %1 ***** %2 kicked for AFK timeout *****',time,_profileName];
+		['systemChat',(format ['%2 %1 %3',_profileName,localize 'STR_QS_Chat_144',localize 'STR_QS_Chat_145'])] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
+		([] call (uiNamespace getVariable 'QS_fnc_serverCommandPassword')) serverCommand (format ['#kick %1 AFK timeout',_cid]);
 	};
 	/*/===== Notification/*/
 	if (_case isEqualTo 34) then {
@@ -2751,7 +2760,9 @@ if (_case isEqualTo 127 && {isServer} && {_isRx} && {!_isRxJ}) then {
  if (!isNull _unit && {isPlayer _unit} && {owner _unit isEqualTo _rxID}) then {
   if (diag_tickTime > (_unit getVariable ['QS_roleSyncAt',-1])) then {
    _unit setVariable ['QS_roleSyncAt',diag_tickTime + 5];
-   [16,_unit getVariable ['QS_roleState',[]],'sync'] remoteExec ['QS_fnc_remoteExec',_unit,FALSE];
+   private _state = _unit getVariable ['QS_roleState',[]];
+   private _reason = ['sync','pilot_afk'] select ((_state param [3,-1]) isEqualTo (_unit getVariable ['QS_pilotAfkRevision',-2]));
+   [16,_state,_reason] remoteExec ['QS_fnc_remoteExec',_unit,FALSE];
   };
  };
 };

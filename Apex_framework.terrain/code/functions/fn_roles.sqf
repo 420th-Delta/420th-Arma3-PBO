@@ -14,6 +14,12 @@ Description:
 ________________________________________/*/
 
 params ['_type'];
+if (_type isEqualTo 'PILOT_AFK_TIMEOUT') exitWith {
+	params ['','_role'];
+	if (_role isEqualTo 'pilot_plane') exitWith {360};
+	if (_role in ['pilot_heli','pilot_heli_WL','pilot_logistics_WL','pilot_attack_WL']) exitWith {600};
+	0
+};
 // Snapshot layout: unit, UID, connection token, revision, side, role.
 if (_type isEqualTo 'PUBLISH') exitWith {
  params ['','_unit',['_reason','selection']];
@@ -21,6 +27,8 @@ if (_type isEqualTo 'PUBLISH') exitWith {
  private _revision = (missionNamespace getVariable ['QS_roleRevision',0]) + 1;
  missionNamespace setVariable ['QS_roleRevision',_revision];
  private _state = [_unit,getPlayerUID _unit,_unit getVariable ['QS_roleSession',-1],_revision,_unit getVariable ['QS_unit_side',WEST],_unit getVariable ['QS_unit_role','rifleman']];
+ // A recovery sync may reach the client before the original assignment.
+ if (_reason isEqualTo 'pilot_afk') then {_unit setVariable ['QS_pilotAfkRevision',_revision];};
  _unit setVariable ['QS_roleState',_state,TRUE];
  [16,_state,_reason] remoteExec ['QS_fnc_remoteExec',_unit,FALSE];
 };
@@ -41,7 +49,13 @@ if (_type isEqualTo 'CLIENT_SYNC') exitWith {
  // Only this server-authenticated snapshot may repair the local compatibility fields.
  player setVariable ['QS_unit_role',_role,FALSE];
  player setVariable ['QS_unit_side',_side,FALSE];
+ if (_reason isEqualTo 'pilot_afk') then {
+  uiNamespace setVariable ['QS_client_afkTimeout',diag_tickTime];
+ };
  ['INIT_ROLE',_role,_state,_reason] call QS_fnc_roles;
+ if (_reason isEqualTo 'pilot_afk' && {_role isEqualTo 'rifleman'}) then {
+  ['CLIENT_PILOT_AFK',_unit,_state] spawn QS_fnc_roles;
+ };
  if (_reason isEqualTo 'cas') then {
   [_unit,_state] spawn {
    params ['_unit','_state'];
@@ -52,6 +66,39 @@ if (_type isEqualTo 'CLIENT_SYNC') exitWith {
   };
  };
  ['UPDATE_UI',player] call QS_fnc_roles;
+};
+if (_type isEqualTo 'CLIENT_PILOT_AFK') exitWith {
+	params ['','_unit','_state'];
+	private _stillAssigned = {
+		_unit isEqualTo player && {alive _unit} && {(localNamespace getVariable ['QS_roleAccepted',[]]) isEqualTo _state}
+	};
+	if (!(call _stillAssigned)) exitWith {};
+	if (!isNull (attachedTo _unit)) then {
+		[0,_unit] call QS_fnc_eventAttach;
+	};
+	if (!isNull (objectParent _unit)) then {
+		unassignVehicle _unit;
+		moveOut _unit;
+		_unit setVariable ['QS_RD_loaded',FALSE,TRUE];
+		private _deadline = diag_tickTime + 3;
+		waitUntil {
+			isNull (objectParent _unit) || {!(call _stillAssigned)} || {diag_tickTime >= _deadline}
+		};
+	};
+	if (!(call _stillAssigned)) exitWith {};
+	if (!isNull (objectParent _unit)) exitWith {
+		diag_log 'ROLE pilot_afk: could not leave vehicle for Main Base deployment';
+	};
+	private _deployments = missionNamespace getVariable ['QS_system_deployments',[]];
+	private _baseIndex = _deployments findIf {(_x # 1) isEqualTo 'BASE_01'};
+	_unit setVelocity [0,0,0];
+	// The menu callback acts on QS_player, which can be a remote-controlled unit.
+	if (_baseIndex >= 0 && {QS_player isEqualTo _unit}) then {
+		['SELECT',_deployments # _baseIndex] call QS_fnc_deployment;
+	} else {
+		_unit setVehiclePosition [markerPos ['QS_marker_base_marker',TRUE],[],5,'NONE'];
+	};
+	(missionNamespace getVariable 'QS_managed_hints') pushBack [5,TRUE,10,-1,localize 'STR_QS_Menu_236',[],-1,TRUE,localize 'STR_QS_Utility_002',FALSE];
 };
 if (_type isEqualTo 'CLIENT_REPAIR') exitWith {
  if (!hasInterface) exitWith {};
@@ -753,6 +800,7 @@ if (_type isEqualTo 'HANDLE_REQUEST_ROLE') exitWith {
 	];
 	if (!isServer || {isNull _unit} || {!isPlayer _unit}) exitWith {};
  if (_expected isNotEqualTo [] && {(_unit getVariable ['QS_roleState',[]]) isNotEqualTo _expected}) exitWith {};
+ if (_reason isEqualTo 'pilot_afk' && {!alive _unit}) exitWith {};
  if (_reason isEqualTo 'initial' && {(_unit getVariable ['QS_roleState',[]]) isNotEqualTo []}) exitWith {};
  if (_uid isEqualTo '') then {
 		_uid = getPlayerUID _unit;
@@ -928,6 +976,7 @@ if (_type isEqualTo 'HANDLE_REQUEST_ROLE') exitWith {
  if (_fromQueue) then {_reason = 'queue';};
  ['PUBLISH',_unit,_reason] call QS_fnc_roles;
  diag_log format ['ROLE ASSIGN uid=%1 old=%2 new=%3 reason=%4 revision=%5',_uid,_previousRole,_role,_reason,(_unit getVariable ['QS_roleState',[]]) # 3];
+ if (_reason isEqualTo 'pilot_afk') then {['QUEUE_PROCESS'] call QS_fnc_roles;};
  if (_fromQueue) then {
   [121,[121,'ASSIGNED',_role,_side,90,_unit getVariable ['QS_roleState',[]]],_unit,getPlayerUID _unit,_unit getVariable ['QS_roleSession',-1]] remoteExec ['QS_fnc_remoteExec',_unit,FALSE];
  };
@@ -1302,7 +1351,7 @@ if (_type isEqualTo 'INIT_ROLE') exitWith {
 	};
 	['SET_SAVED_LOADOUT',_role] call (missionNamespace getVariable 'QS_fnc_roles');
 	uiNamespace setVariable ['QS_client_respawnCooldown',diag_tickTime + 30];
-	if (_reason in ['sync','respawn']) exitWith {};
+	if (_reason in ['sync','respawn','pilot_afk']) exitWith {};
 	(missionNamespace getVariable 'QS_managed_hints') pushBack [5,TRUE,5,-1,(format ['%2 %1',(['GET_ROLE_DISPLAYNAME',_role] call (missionNamespace getVariable 'QS_fnc_roles')),localize 'STR_QS_Role_011']),[],-1,TRUE,localize 'STR_QS_Role_001',FALSE];
 };
 if (_type isEqualTo 'SET_DEFAULT_LOADOUT') exitWith {
