@@ -942,15 +942,6 @@ _QS_warningTimeOnGround = 180;
 _QS_currentTimeOnGround = 0;
 _QS_secondsCounter = time + 1;
 _QS_afkTimer = 900;
-if (_iAmPilot) then {
-	_QS_afkTimer = 600;
-};
-
-// Different AFK timer value for fighter pilot
-if (_QS_player getUnitTrait 'QS_trait_fighterPilot') then {
-	_QS_afkTimer = 360;
-};
-
 _kicked = FALSE;
 _QS_afkTimer_playerThreshold = 20;
 _QS_afkTimer_playerPos = _QS_posWorldPlayer;
@@ -1760,6 +1751,14 @@ for '_z' from 0 to 1 step 0 do {
 		_serverTime = serverTime;
 		if (_QS_player isNotEqualTo player) then {
 			_QS_player = player;
+		};
+		_iAmPilot = _QS_player getUnitTrait 'QS_trait_pilot';
+		_QS_afkTimer = 900;
+		if (_iAmPilot) then {
+			_QS_afkTimer = 600;
+		};
+		if (_QS_player getUnitTrait 'QS_trait_fighterPilot') then {
+			_QS_afkTimer = 360;
 		};
 		QS_player = missionNamespace getVariable ['BIS_fnc_moduleRemoteControl_unit',_QS_player];
 		_QS_posWorldPlayer = getPosWorld _QS_player;
@@ -6449,7 +6448,6 @@ for '_z' from 0 to 1 step 0 do {
 			_roleDisplayName = _QS_player getVariable ['QS_unit_role_displayName','Rifleman'];
 			_roleDisplayNameL = toLower _roleDisplayName;
 			if (_QS_player getUnitTrait 'QS_trait_pilot') then {
-				_iAmPilot = _true;
 				_pilotAtBase = _true;
 				_difficultyEnabledRTD = difficultyEnabledRTD;
 				_QS_player setVariable ['QS_PP_difficultyEnabledRTD',[_difficultyEnabledRTD,time],_true];
