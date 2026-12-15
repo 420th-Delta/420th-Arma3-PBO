@@ -1,4 +1,4 @@
-Mission file for 420th Delta Invade & Annex.
+Mission file for 420th Delta Invade & Annex. Smoke Weed Every Day
 
 Vehicle removals are recorded in the server RPT with `[VEHICLE DESPAWN]`.
 Records include reason, source, owner distance, occupied seats and vehicle state;
