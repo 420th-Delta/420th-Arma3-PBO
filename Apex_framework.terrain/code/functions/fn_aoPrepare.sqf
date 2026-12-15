@@ -51,8 +51,18 @@ if (worldName isEqualTo 'Stratis') then {
 missionNamespace setVariable ['QS_aoSize',_aoSize,TRUE];
 'QS_marker_aoCircle' setMarkerSizeLocal [_aoSize,_aoSize];
 
+// Snapshot BLUFOR for all initial spawns. The first AO has no proximity limit.
+private _previousArea = missionNamespace getVariable ['QS_classic_previousAOArea',[]];
+private _players = allPlayers select {
+	isPlayer _x && {!(_x isKindOf 'HeadlessClient_F')} && {(side (group _x)) isEqualTo WEST}
+};
+if (_previousArea isNotEqualTo []) then {
+	_players = _players inAreaArray _previousArea;
+};
+private _initialPlayerCount = count _players;
+
 // Fail before creating HQ/objectives or publishing AI activation triggers.
-private _aaResult = [_QS_AOpos,_aoSize,_QS_classicDamageEpoch] call QS_fnc_aoAA;
+private _aaResult = [_QS_AOpos,_aoSize,_QS_classicDamageEpoch,_initialPlayerCount] call QS_fnc_aoAA;
 if (!(_aaResult # 0)) exitWith {_aaResult};
 
 diag_log '****************************************************';
@@ -199,6 +209,11 @@ diag_log '****************************************************';
 
 /*/======================================================================= TRIGGER INIT/*/
 
+// Only a successfully prepared AO becomes the reference for the next rotation.
+private _nextCountRadius = 2 * _aoSize;
+missionNamespace setVariable ['QS_classic_previousAOArea',[+_QS_AOpos,_nextCountRadius,_nextCountRadius,0,FALSE],FALSE];
+missionNamespace setVariable ['QS_classic_initialPlayerCount',_initialPlayerCount,FALSE];
+diag_log format ['[ClassicAO] Initial BLUFOR count=%1 previousArea=%2',_initialPlayerCount,_previousArea];
 missionNamespace setVariable ['QS_classic_AI_triggerInit',TRUE,FALSE];
 missionNamespace setVariable ['QS_classic_AI_active',TRUE,FALSE];
 

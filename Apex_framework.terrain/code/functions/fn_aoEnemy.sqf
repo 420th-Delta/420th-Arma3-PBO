@@ -19,7 +19,7 @@ diag_log '****************************************************';
 params ['_pos','_isHCEnabled','_aoData',['_QS_classicDamageEpoch',-1]];
 private _terrainData = missionNamespace getVariable ['QS_classic_terrainData',[ [],[],[],[],[],[],[],[],[],[],[],[] ] ];
 private _enemiesArray = [];
-private _playerCount = count allPlayers;
+private _playerCount = missionNamespace getVariable 'QS_classic_initialPlayerCount';
 private _randomPos = missionNamespace getVariable 'QS_aoPos';
 private _aoPos = missionNamespace getVariable 'QS_aoPos';
 private _playerThreshold = round (random [15,20,25]);

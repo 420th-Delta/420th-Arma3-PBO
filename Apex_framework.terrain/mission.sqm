@@ -8,7 +8,7 @@ class EditorData
 	toggles=513;
 	class ItemIDProvider
 	{
-		nextID=11603;
+		nextID=11607;
 	};
 	class MarkerIDProvider
 	{
@@ -16,14 +16,14 @@ class EditorData
 	};
 	class LayerIndexProvider
 	{
-		nextID=3484;
+		nextID=3673;
 	};
 	class Camera
 	{
-		pos[]={14678.267,46.585838,16725.91};
-		dir[]={0.18519099,-0.96916097,-0.16289756};
-		up[]={0.72770137,0.24644116,-0.64010096};
-		aside[]={-0.66049618,-2.1214364e-06,-0.75089496};
+		pos[]={14651.834,38.436798,16778.217};
+		dir[]={0.59235269,-0.62186557,0.51225227};
+		up[]={0.47037736,0.78312343,0.40677083};
+		aside[]={0.65411365,9.3132257e-09,-0.75639665};
 	};
 };
 binarizationWanted=0;
@@ -526,7 +526,7 @@ class Mission
 	};
 	class Entities
 	{
-		items=499;
+		items=500;
 		class Item0
 		{
 			dataType="Layer";
@@ -5734,7 +5734,7 @@ class Mission
 			alpha=0.5;
 			a=0.5;
 			b=0.5;
-			angle=105.99989;
+			angle=105.99987;
 			id=608;
 		};
 		class Item6
@@ -5881,7 +5881,7 @@ class Mission
 			text="   Heli Pilot Respawn";
 			type="Empty";
 			alpha=0.49576423;
-			angle=105.99989;
+			angle=105.99987;
 			id=620;
 		};
 		class Item17
@@ -7935,7 +7935,7 @@ class Mission
 					class PositionInfo
 					{
 						position[]={14956.311,17.626202,17204.271};
-						angles[]={0.011990411,2.3247612,0.013334315};
+						angles[]={0,2.3247612,0};
 					};
 					side="Empty";
 					flags=4;
@@ -127600,6 +127600,41 @@ class Mission
 			colorName="ColorUNKNOWN";
 			angle=311.50296;
 			id=11602;
+		};
+		class Item499
+		{
+			dataType="Object";
+			class PositionInfo
+			{
+				position[]={14672.627,22.600552,16797.438};
+				angles[]={0,1.0658028,0};
+			};
+			side="Empty";
+			flags=5;
+			class Attributes
+			{
+				init="_this setObjectTextureGlobal [0, ""media\images\billboards\donator-ad2.jpg""];" \n "_this setObjectTextureGlobal [1, ""media\images\billboards\donator-ad2.jpg""];";
+			};
+			id=11603;
+			type="Land_Billboard_04_blank_F";
+			atlOffset=-1;
+			class CustomAttributes
+			{
+				class Attribute0
+				{
+					property="allowDamage";
+					expression="_this allowdamage _value;";
+					class Value
+					{
+						class data
+						{
+							singleType="BOOL";
+							value=0;
+						};
+					};
+				};
+				nAttributes=1;
+			};
 		};
 	};
 };

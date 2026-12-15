@@ -9,9 +9,8 @@ if ((_this # 0) isEqualTo 'CANCEL') exitWith {
 	missionNamespace setVariable ['QS_classic_aaGroups',[-1,[]],FALSE];
 	{private _group = _x; {deleteVehicle _x;} forEach units _group; deleteGroup _group;} forEach (_pending # 1);
 };
-params ['_center','_radius','_epoch'];
+params ['_center','_radius','_epoch','_players'];
 if (!isServer) exitWith {[FALSE,'NOT_SERVER',0]};
-private _players = count (allPlayers select {!(_x isKindOf 'HeadlessClient_F')});
 private _count = 1 + ((floor (_players / 10)) min 9);
 private _owner = format ['CLASSIC_AA_%1',_epoch];
 private _deadline = diag_tickTime + 10;
