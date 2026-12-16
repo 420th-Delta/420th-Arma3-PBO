@@ -189,7 +189,7 @@ if ((missionNamespace getVariable ['QS_missionConfig_baseLayout',0]) isEqualTo 0
 		if (!isNull _x) then {
 			if (!(_x isKindOf 'Logic')) then {
 				if (!(_x getVariable ['QS_missionObject_protected',FALSE])) then {
-					deleteVehicle _x;
+					deleteVehicle (['CONTEXT',_x,'REMOVED','fn_config.sqf:192',[]] call QS_fnc_vehicleDespawnLog);
 				};
 			};
 		};
@@ -871,6 +871,9 @@ if (
 ) then {
 	[0] call QS_fnc_zonePreset;
 	['PRESET',0,TRUE] call QS_fnc_deployment;	// Main base
+	if ((markerShape 'marker_sideBase') isNotEqualTo '') then {
+		['PRESET',7] call QS_fnc_deployment;	// Side Mission Base
+	};
 	['PRESET',3] call QS_fnc_deployment;	// Pilot spawn
 	['PRESET',4] call QS_fnc_deployment;	// UAV pilot spawn
 	['PRESET',5] call QS_fnc_deployment;	// Jet pilot spawn
@@ -1455,7 +1458,7 @@ if ((allMissionObjects 'Land_RepairDepot_01_base_F') isNotEqualTo []) then {
 if ((allMissionObjects 'ModuleCurator_F') isNotEqualTo []) then {
 	{
 		if (!(_x getVariable ['QS_missionObject_protected',FALSE])) then {
-			deleteVehicle _x;
+			deleteVehicle (['CONTEXT',_x,'REMOVED','fn_config.sqf:1458',[]] call QS_fnc_vehicleDespawnLog);
 		};
 	} forEach (allMissionObjects 'ModuleCurator_F');
 };

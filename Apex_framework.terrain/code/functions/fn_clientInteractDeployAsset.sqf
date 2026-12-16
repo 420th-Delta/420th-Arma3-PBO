@@ -13,14 +13,21 @@ Description:
 	-
 ________________________________________________*/
 
-if ((['QS_trait_fighterPilot','QS_trait_pilot'] findIf { player getUnitTrait _x }) isNotEqualTo -1) exitWith {
-	50 cutText [localize 'STR_QS_Text_453','PLAIN DOWN',0.333];
-};
 getCursorObjectParams params ['_cursorObject','_cursorSelections','_cursorDistance'];
 params ['_mode'];
+private _containerClass = typeOf _cursorObject;
+if (_mode isEqualTo 0) then {
+	_containerClass = _cursorObject getVariable ['QS_deploy_type0',_containerClass];
+};
+private _logisticsPilotContainer = ((player getVariable ['QS_unit_role','']) isEqualTo 'pilot_logistics_WL') && {
+	(['Cargo_base_F','Slingload_01_Base_F','Pod_Heli_Transport_04_base_F'] findIf { _containerClass isKindOf _x }) isNotEqualTo -1
+};
+if (!_logisticsPilotContainer && {(['QS_trait_fighterPilot','QS_trait_pilot'] findIf { player getUnitTrait _x }) isNotEqualTo -1}) exitWith {
+	50 cutText [localize 'STR_QS_Text_453','PLAIN DOWN',0.333];
+};
 private _list = (allPlayers - (entities 'HeadlessClient_F')) - [QS_player];
 private _isAdmin = (getPlayerUID player) in (['ALL'] call (missionNamespace getVariable 'QS_fnc_whitelist'));
-private _deployParams = _cursorObject getVariable ['QS_logistics_deployParams',[30,30,30,30,100,30,500]];
+private _deployParams = _cursorObject getVariable ['QS_logistics_deployParams',[30,60,30,60,100,30,500]];
 private _enemySafeDistance = 100;	// To Do: Bake this into params of each deployment
 _deployParams params [
 	'_deploySafeRadius',

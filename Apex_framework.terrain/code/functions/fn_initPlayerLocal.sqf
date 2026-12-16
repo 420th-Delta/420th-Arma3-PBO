@@ -90,7 +90,7 @@ if (_isAdmin) then {
 	};
 	missionNamespace setVariable ['QS_fnc_actionEjectSuspect',compileFinal _code,FALSE];
 };
-setPlayerRespawnTime 5;
+setPlayerRespawnTime 3;
 
 /*/=========================== PLAYER JOIN TOKEN/*/
 
@@ -222,6 +222,7 @@ private _weaponsList = configFile >> 'CfgWeapons';
 	['QS_client_radioChannels',[],FALSE],
 	['QS_client_radioChannels_dynamic',[FALSE,FALSE],FALSE],
 	['QS_client_heartbeat',-1,FALSE],
+	['QS_client_heartbeatFailure',[],FALSE],
 	['QS_client_infoPanels',[(infoPanel 'left'),(infoPanel 'right')],FALSE],
 	['QS_draw2D_projectiles',[],FALSE],
 	[
@@ -232,6 +233,8 @@ private _weaponsList = configFile >> 'CfgWeapons';
 			'QS_marker_veh_baseservice_03',
 			'QS_marker_veh_baseservice_04',
 			'QS_marker_veh_baseservice_05',
+			'QS_marker_veh_baseservice_06',
+			'QS_marker_veh_baseservice_07',
 			'QS_marker_veh_fieldservice_01',
 			'QS_marker_veh_fieldservice_02',
 			'QS_marker_veh_fieldservice_03',
@@ -246,7 +249,9 @@ private _weaponsList = configFile >> 'CfgWeapons';
 			'QS_marker_veh_baseservice_02',
 			'QS_marker_veh_baseservice_03',
 			'QS_marker_veh_baseservice_04',
-			'QS_marker_veh_baseservice_05'
+			'QS_marker_veh_baseservice_05',
+			'QS_marker_veh_baseservice_06',
+			'QS_marker_veh_baseservice_07'
 		],
 		FALSE
 	],
@@ -264,7 +269,9 @@ private _weaponsList = configFile >> 'CfgWeapons';
 		'QS_veh_heliservice_mkrs',
 		[
 			'QS_marker_veh_baseservice_02',
-			'QS_marker_veh_baseservice_05'
+			'QS_marker_veh_baseservice_05',
+			'QS_marker_veh_baseservice_06',
+			'QS_marker_veh_baseservice_07'
 		],
 		FALSE
 	],
@@ -347,6 +354,22 @@ private _weaponsList = configFile >> 'CfgWeapons';
 				'a3\ui_f\data\igui\cfg\cursors\iconRepairAt_ca.paa',
 				[1,1,1,1],
 				(markerPos 'QS_marker_veh_baseservice_05'),
+				1.5,
+				1.5,
+				0
+			],
+			[
+				'a3\ui_f\data\igui\cfg\cursors\iconRepairAt_ca.paa',
+				[1,1,1,1],
+				(markerPos 'QS_marker_veh_baseservice_06'),
+				1.5,
+				1.5,
+				0
+			],
+			[
+				'a3\ui_f\data\igui\cfg\cursors\iconRepairAt_ca.paa',
+				[1,1,1,1],
+				(markerPos 'QS_marker_veh_baseservice_07'),
 				1.5,
 				1.5,
 				0
@@ -929,7 +952,7 @@ enableRadio TRUE;
 if (currentChannel isEqualTo 4) then {
 	setCurrentChannel 5;
 };
-private _QS_radioChannels = [];
+private _QS_radioChannels = [8]; // Subscribe to General on each join.
 if (_isAdmin) then {
 	_QS_radioChannels pushBack 1;
 };
@@ -990,11 +1013,6 @@ if (isNil {missionProfileNamespace getVariable 'QS_client_radioChannels_profile'
 				[1,7] call (missionNamespace getVariable 'QS_fnc_clientRadio');
 			};
 		};
-		if ((_QS_radioChannels_profile # 7) isEqualType TRUE) then {
-			if (_QS_radioChannels_profile # 7) then {
-				[1,8] call (missionNamespace getVariable 'QS_fnc_clientRadio');
-			};
-		};
 		if ((_QS_radioChannels_profile # 8) isEqualType TRUE) then {
 			if ((_QS_radioChannels_profile # 8) && {_isDonator}) then {
 				[1,9] call (missionNamespace getVariable 'QS_fnc_clientRadio');
@@ -1039,3 +1057,8 @@ if (missionNamespace getVariable ['QS_missionConfig_introMusic',TRUE]) then {
 if (userInputDisabled) then {
 	disableUserInput FALSE;
 };
+
+['ACTIONS',objNull] call QS_fnc_clientVehicleAccess;
+
+// Request an authoritative task snapshot for this player object.
+['REQUEST'] remoteExecCall ['QS_fnc_taskSyncRequest',2];

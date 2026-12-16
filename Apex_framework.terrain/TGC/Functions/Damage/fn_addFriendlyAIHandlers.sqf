@@ -15,6 +15,7 @@ Author:
 
 */
 params [["_unit", objNull, [objNull]]];
+[_unit] call TGC_fnc_addDamageProtection;
 
 if (
     (isNull _unit) ||
@@ -26,25 +27,6 @@ if (
         {!(_unit isKindOf "C_UAV_AI_F")}
     }
 ) exitWith {};
-
-private _existingCollisionEH = _unit getVariable ["TGC_friendlyAI_collisionEH", -1];
-if !(
-    (_existingCollisionEH >= 0) &&
-    {(_unit getEventHandlerInfo ["EpeContactStart", _existingCollisionEH]) param [0, false]}
-) then {
-    private _collisionEH = _unit addEventHandler ["EpeContactStart", {
-        params ["_unit", "_collider"];
-        if (!local _unit) exitWith {};
-        private _now = diag_tickTime;
-        if (_now < (_unit getVariable ["TGC_collisionCheckAfter", -1])) exitWith {};
-        _unit setVariable ["TGC_collisionCheckAfter", _now + 0.05];
-
-        if ([_collider] call TGC_fnc_isPlayerControlled) then {
-            _unit setVariable ["TGC_playerDamageCollisionUntil", diag_tickTime + 1];
-        };
-    }];
-    _unit setVariable ["TGC_friendlyAI_collisionEH", _collisionEH];
-};
 
 private _existingDamageEH = _unit getVariable ["TGC_friendlyAI_damageEH", -1];
 private _existingDamageEHInfo = if (_existingDamageEH >= 0) then {
@@ -67,6 +49,10 @@ private _damageEH = _unit addEventHandler ["HandleDamage", {
     call {
         params ["_unit", "", "_damage", "_source", "", "_hitIndex", "_instigator"];
 
+        if (!local _unit) exitWith {};
+        if (!isPlayer _unit && {(_unit getVariable ['TGC_aiCasualty',[]]) isNotEqualTo []}) exitWith {
+            (if (_hitIndex >= 0) then {_unit getHitIndex _hitIndex} else {damage _unit}) min 0.89
+        };
         if !([_unit] call TGC_fnc_isFriendlyAI) exitWith {};
 
         private _oldDamage = if (_hitIndex >= 0) then {
@@ -75,34 +61,31 @@ private _damageEH = _unit addEventHandler ["HandleDamage", {
             damage _unit
         };
 
-        // Player damage is always rejected, regardless of the player's side.
-        if (_this call TGC_fnc_isPlayerDamage) exitWith {_oldDamage};
-
-        // Preserve protection from non-civilian AI friendly fire as well. A side
-        // is friendly when BLUFOR's current relationship meets the 0.6 threshold.
-        private _attacker = [_source, _instigator] select (!isNull _instigator);
-        private _isFriendlyAttacker = false;
-        if (!isNull _attacker && {_attacker isNotEqualTo _unit}) then {
-            private _attackerSide = side (group _attacker);
-            if (_attackerSide isEqualTo sideUnknown) then {
-                _attackerSide = side _attacker;
-            };
-            _isFriendlyAttacker =
-                (_attackerSide isNotEqualTo sideUnknown) &&
-                {(_attackerSide isNotEqualTo CIVILIAN)} &&
-                {(WEST getFriend _attackerSide) >= 0.6};
-        };
-        if (_isFriendlyAttacker) exitWith {_oldDamage};
+        if (_this call TGC_fnc_isFriendlyFire) exitWith {_oldDamage};
 
         // Recruited AI uses the same configured on-foot enemy-damage multiplier
         // as players. Keep it in this handler instead of a separate later
         // numeric return that would override the player-damage rejection above.
-        if (
+        private _reduced = (
             (_unit getVariable ["QS_unit_isRecruited", false]) &&
             {(call (missionNamespace getVariable ["QS_missionConfig_reducedDamage", {1}])) isEqualTo 1}
-        ) exitWith {
-            _oldDamage + ((_damage - _oldDamage) * 0.333)
+        );
+        if (_reduced) then {
+            _damage = _oldDamage + ((_damage - _oldDamage) * 0.333);
         };
+        // Match the player's vital-hit threshold; virtual UAV operators and
+        // already-scripted unconscious mission patients retain their behavior.
+        if (_unit isKindOf 'CAManBase' &&
+            {(['B_UAV_AI','O_UAV_AI','I_UAV_AI','C_UAV_AI_F'] findIf {_unit isKindOf _x}) < 0} && {alive _unit} &&
+            {lifeState _unit in ['HEALTHY','INJURED']} && {isDamageAllowed _unit}) exitWith {
+            if (_hitIndex in [-1,2,7] && {_damage > 0.89}) then {
+                ['DOWN',_unit] call TGC_fnc_friendlyAICasualty;
+            };
+            _damage min 0.89
+        };
+        // Outside combat infantry, preserve the original handler's undefined
+        // return unless recruited damage reduction actually changed the result.
+        if (_reduced) exitWith {_damage};
     };
 }];
 

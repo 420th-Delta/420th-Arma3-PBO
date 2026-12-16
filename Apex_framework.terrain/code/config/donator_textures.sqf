@@ -77,9 +77,18 @@ __________________________________________________________*/
 	['Australia','media\images\flags\flag_australia.jpg','Mission'],
 	['New Zealand','media\images\flags\flag_new_zealand.jpg','Mission'],
 	['South Africa','media\images\flags\flag_south_africa.jpg','Mission'],
-	['Gadsden','media\images\flags\flag_gadsden.jpg','Mission'],
 	['Kekistani','media\images\flags\flag_kekistani.jpg','Mission'],
-	['Lego','media\images\flags\flag_lego.jpg','Mission'],
-	['Pride','media\images\flags\flag_pride.jpg','Mission'],
-	['82nd','media\images\flags\82nd_AB.paa','Mission']
+	['82nd','media\images\flags\82nd_AB.paa','Mission'],
+	['Austria','media\images\flags\flag_austria.jpg','Mission'],
+	['Austro-Hungarian Empire','media\images\flags\flag_austro_hungarian_empire.jpg','Mission'],
+	['Austro-Hungarian Naval','media\images\flags\flag_austro_hungarian_naval.jpg','Mission'],
+	['Canada (Coat of Arms)','media\images\flags\flag_canada_coa.jpg','Mission'],
+	['East Germany','media\images\flags\flag_east_germany.jpg','Mission'],
+	['Habsburg','media\images\flags\flag_habsburg.jpg','Mission'],
+	['India','media\images\flags\flag_india.jpg','Mission'],
+	['Florida','media\images\flags\flag_Florida.jpg','Mission'],
+	['Join or Die','media\images\flags\flag_JoinOrDie.jpg','Mission'],
+	['North Dakota','media\images\flags\flag_North_Dakota.jpg','Mission'],
+	['Russia (Imperial Standard)','media\images\flags\flag_Russia_(ImperialStandard).jpg','Mission'],
+	['Scotland','media\images\flags\flag_scotland.jpg','Mission']
 ]

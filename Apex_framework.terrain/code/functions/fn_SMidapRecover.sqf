@@ -542,6 +542,14 @@ _findHouse = {
 private _currentSceneChance = 0;
 private _house = objNull;
 private _housePosition = [0,0,0];
+private _publishHouse = {
+	params [['_active',objNull]];
+	private _state = [_active];
+	if (!isNull _active && {getObjectType _active == 1}) then {
+		_state = [objNull,getPosWorld _active,typeOf _active];
+	};
+	_state remoteExecCall ['QS_fnc_idapHouseProtection',0,'QS_idapActiveHouse'];
+};
 private _houseFound = FALSE;
 private _findNewLocation = TRUE;
 private _usedPositions = [[-1000,-1000,0]];
@@ -655,7 +663,6 @@ for '_x' from 0 to 1 step 0 do {
 		for '_x' from 0 to 1 step 0 do {
 			_house = [_idapScenePosition,_searchMinRadius,_searchMaxRadius,_validBuildingTypes,_usedPositions] call _findHouse;
 			if (!isNull _house) then {
-				_house allowDamage FALSE;
 				_housePosition = position _house;
 				if ((_usedPositions inAreaArray [_housePosition,300,300,0,FALSE]) isEqualTo []) then {
 					if ((_allPlayers inAreaArray [_housePosition,300,300,0,FALSE]) isEqualTo []) then {
@@ -680,6 +687,7 @@ for '_x' from 0 to 1 step 0 do {
 		_initLocation = FALSE;
 		if (_sceneType isEqualTo 0) then {
 			missionNamespace setVariable ['QS_sidemission_building',_house,FALSE];
+			[_house] call _publishHouse;
 			_housePosition = position _house;
 			_houseMarker = createMarker [(format ['QS_marker_house_%1',(str (random 10e3))]),[0,0,0]];
 			_houseMarker setMarkerTextLocal (format ['%1 %2',(toString [32,32,32]),localize 'STR_QS_Marker_036']);
@@ -735,7 +743,7 @@ for '_x' from 0 to 1 step 0 do {
 			//comment 'Spawn civilians?';
 			if (_houseMines isNotEqualTo []) then {
 				{
-					deleteVehicle _x;
+					deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_SMidapRecover.sqf:738',[]] call QS_fnc_vehicleDespawnLog);
 				} forEach _houseMines;
 				_houseMines = [];
 			};
@@ -766,6 +774,7 @@ for '_x' from 0 to 1 step 0 do {
 						['SM_IDAP_UPDATE',[localize 'STR_QS_Notif_091',localize 'STR_QS_Notif_093']] remoteExec ['QS_fnc_showNotification',-2,FALSE];
 						
 						_findNewLocation = TRUE;
+						[] call _publishHouse;
 						_monitorScene = FALSE;
 						_houseFound = FALSE;
 						deleteMarker _houseMarker;
@@ -847,8 +856,9 @@ for '_x' from 0 to 1 step 0 do {
 							['QS_TASK_SM_IDAP_1'] call (missionNamespace getVariable 'BIS_fnc_deleteTask');
 							['SM_IDAP_UPDATE',[localize 'STR_QS_Notif_091',localize 'STR_QS_Notif_095']] remoteExec ['QS_fnc_showNotification',-2,FALSE];
 							_sceneType = 1;
+							[] call _publishHouse;
 							deleteMarker _aidMarker;
-							deleteVehicle _crate;
+							deleteVehicle (['CONTEXT',_crate,'MISSION_CLEANUP','fn_SMidapRecover.sqf:851',[]] call QS_fnc_vehicleDespawnLog);
 							_crateSpawned = FALSE;
 							deleteMarker _houseMarker;
 							[78,0,'QS_client_customDraw2D',_iconID,_iconData] remoteExec ['QS_fnc_remoteExec',-2,FALSE];
@@ -877,7 +887,7 @@ for '_x' from 0 to 1 step 0 do {
 							};
 							if (_houseMines isNotEqualTo []) then {
 								{
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_SMidapRecover.sqf:880',[]] call QS_fnc_vehicleDespawnLog);
 								} forEach _houseMines;
 							};
 						};
@@ -906,9 +916,6 @@ for '_x' from 0 to 1 step 0 do {
 	};
 	if (!(_unitStabilised)) then {
 		if (time > _enemyCheckDelay) then {
-			if (!isNull _house) then {
-				_house allowDamage FALSE;
-			};
 			_enemyArray2 = _enemyArray2 select {(alive _x)};
 			if (({((alive _x) && (_x isKindOf 'CAManBase'))} count _enemyArray1) < _enemyArray1_threshold) then {
 				_allPlayers = allPlayers;
@@ -982,6 +989,7 @@ for '_x' from 0 to 1 step 0 do {
 	};
 	sleep 3;
 };
+[] call _publishHouse;
 {
 	_x setMarkerAlpha 0;
 } count ['QS_marker_sideMarker','QS_marker_sideCircle'];
@@ -989,7 +997,7 @@ for '_x' from 0 to 1 step 0 do {
 ['QS_TASK_SM_IDAP_1'] call (missionNamespace getVariable 'BIS_fnc_deleteTask');
 {
 	if (!isNull _x) then {
-		deleteVehicle _x;
+		deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_SMidapRecover.sqf:992',[]] call QS_fnc_vehicleDespawnLog);
 	};
 } forEach [
 	_recoverableUnit,
@@ -1002,7 +1010,7 @@ if (_allArray isNotEqualTo []) then {
 		if (_toDelete isKindOf 'LandVehicle') then {
 			if (alive _toDelete) then {
 				if (((crew _toDelete) findIf {(alive _x)}) isEqualTo -1) then {
-					deleteVehicle _toDelete;
+					deleteVehicle (['CONTEXT',_toDelete,'MISSION_CLEANUP','fn_SMidapRecover.sqf:1005',[]] call QS_fnc_vehicleDespawnLog);
 				} else {
 					_toDelete setVariable ['QS_vehicle_delayedDelete',(diag_tickTime + 600),FALSE];
 					_toDelete addEventHandler [
@@ -1011,7 +1019,7 @@ if (_allArray isNotEqualTo []) then {
 							params ['_vehicle'];
 							if (diag_tickTime > (_vehicle getVariable ['QS_vehicle_delayedDelete',-1])) then {
 								if (((crew _vehicle) findIf {(alive _x)}) isEqualTo -1) then {
-									deleteVehicle _vehicle;
+									deleteVehicle (['CONTEXT',_vehicle,'MISSION_CLEANUP','fn_SMidapRecover.sqf:1014',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							};
 						}
@@ -1020,7 +1028,7 @@ if (_allArray isNotEqualTo []) then {
 				};
 			};
 		} else {
-			deleteVehicle _toDelete;
+			deleteVehicle (['CONTEXT',_toDelete,'MISSION_CLEANUP','fn_SMidapRecover.sqf:1023',[]] call QS_fnc_vehicleDespawnLog);
 		};
 	} forEach _allArray;
 };
@@ -1029,7 +1037,7 @@ if (_allArray isNotEqualTo []) then {
 } forEach _idapComposition;
 if (_houseMines isNotEqualTo []) then {
 	{
-		deleteVehicle _x;
+		deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_SMidapRecover.sqf:1032',[]] call QS_fnc_vehicleDespawnLog);
 	} forEach _houseMines;
 };
 {

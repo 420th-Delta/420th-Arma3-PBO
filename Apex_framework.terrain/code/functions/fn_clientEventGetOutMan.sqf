@@ -17,7 +17,7 @@ Description:
 __________________________________________________*/
 
 params ['_unit','_position','_vehicle','_turret','_isEject'];
-['REMOVE_ACTIONS'] call QS_fnc_clientVehicleAccess;
+['ACTIONS',objNull] call QS_fnc_clientVehicleAccess;
 private _isLocal = local _vehicle;
 player enableAIFeature ['CHECKVISIBLE',TRUE];
 uiNamespace setVariable ['QS_robocop_timeout',diag_tickTime + 3];
@@ -84,7 +84,7 @@ if (
 if (_vehicle isKindOf 'ParachuteBase') then {
 	_vehicle spawn {
 		sleep 2;
-		deleteVehicle _this;
+		deleteVehicle (['CONTEXT',_this,'REMOVED','fn_clientEventGetOutMan.sqf:87',[]] call QS_fnc_vehicleDespawnLog);
 	};
 };
 if (

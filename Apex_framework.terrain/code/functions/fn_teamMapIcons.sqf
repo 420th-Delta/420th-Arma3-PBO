@@ -26,6 +26,10 @@ SLT_fnc_enableScript = {
  
      comment "Add new trails"; 
      private _unit = player; 
+     if (captive _unit) exitWith {
+      TMIAllMapTrails = [];
+      _unit setVariable ["TMILastTrailLocation",nil];
+     };
  
      private _lastTrailLocation = _unit getVariable "TMILastTrailLocation"; 
  
@@ -163,16 +167,20 @@ SLT_fnc_enableScript = {
     
    TMI_fnc_drawUnitIcons = {
     params ["_mapControl",["_showText",true]];
+    // The revive system marks downed players as captive until they recover.
+    private _isVisibleUnit = {
+     (!captive _this) || {isPlayer _this && {lifeState _this isEqualTo "INCAPACITATED"}}
+    };
     private _scale = 0;
     private _dist = 0;
     if (_showText) then {TMIVisibleVehicleIcons = [];};
     _vehicleList = []; 
     {  
-     if((side group _x) isEqualTo (side group player)) then 
+     if ((side group _x) isEqualTo (side group player) && {_x call _isVisibleUnit}) then
      { 
       _pos = _x modelToWorldVisual [0,0,0]; 
       _driver = if (driver vehicle _x isEqualTo objNull) then {effectiveCommander vehicle _x} else {driver vehicle _x}; 
-      if (isNull _driver) then {_driver = _x;};
+      if (isNull _driver || {!(_driver call _isVisibleUnit)}) then {_driver = _x;};
       _dir = getDir _x; 
       _text = "";
       if (_showText) then {
@@ -312,7 +320,7 @@ SLT_fnc_enableScript = {
          _vehName = getText (configfile >> "CfgVehicles" >> _className >> "displayName"); 
          _text = _vehName; 
          private _vehicle = vehicle _x;
-         private _crew = crew _vehicle;
+         private _crew = (crew _vehicle) select {_x call _isVisibleUnit};
          _isSelectedVehicle = (missionNamespace getVariable ["TMISelectedVehicle",objNull]) isEqualTo _vehicle;
          _count = count _crew; 
          _driverName = if (isPlayer _driver) then {

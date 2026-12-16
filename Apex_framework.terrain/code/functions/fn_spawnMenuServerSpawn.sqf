@@ -1,6 +1,6 @@
 /*
 	Server-authoritative Spawn Menu request handler.
-	Revalidates the caller, role, vehicle class, spawn point, cooldown, and
+	Revalidates the caller, role, vehicle class, spawn point, limits, cooldown, and
 	clearance before creating a global vehicle.
 */
 if (!isServer) exitWith {};
@@ -109,9 +109,9 @@ if (
 };
 if (
 	_isAI &&
-	{({!isPlayer _x} count (units (group _unit))) >= 10}
+	{({!isPlayer _x} count (units (group _unit))) >= 5}
 ) exitWith {
-	[_unit,'You cannot recruit more than 10 AI'] call _hint;
+	[_unit,'You cannot recruit more than 5 AI'] call _hint;
 };
 
 private _isVehicle = (
@@ -119,6 +119,14 @@ private _isVehicle = (
 );
 private _vehicleLimit = 5;
 private _unitUID = getPlayerUID _unit;
+private _artilleryClasses = [
+	'b_mbt_01_arty_f',
+	'b_mbt_01_mlrs_f',
+	'o_mbt_02_arty_f',
+	'i_truck_02_mrl_f'
+];
+private _isArtillery = (toLowerANSI _vehicleClass) in _artilleryClasses;
+private _artilleryReservationKey = format ['QS_spawnMenu_artilleryPending_%1',_unitUID];
 private _spawnedVehicleCount = if (_isVehicle) then {
 	{
 		private _spawnedEntity = _x;
@@ -194,11 +202,36 @@ private _blockingObjects = if ((_clearance # 1) <= 0) then {
 	[]
 } else {
 	nearestObjects [_position,(_clearance # 0),(_clearance # 1),TRUE] select {
-		alive _x && {!(_x isEqualTo _spawnPoint)}
+		// Keep the horizontal clearance, but ignore objects at 10 m ATL or higher.
+		alive _x && {!(_x isEqualTo _spawnPoint)} && {((getPosATL _x) # 2) < 10}
 	}
 };
 if (_blockingObjects isNotEqualTo []) exitWith {
 	[_unit,'Spawn Menu: the spawn area is blocked.'] call _notify;
+};
+
+private _artillerySlotGranted = !_isArtillery;
+if (_isArtillery) then {
+	// Check and reserve without scheduler interruption. Creation remains scheduled.
+	isNil {
+		private _hasActiveArtillery = (
+			(missionNamespace getVariable ['QS_spawnMenu_spawnedEntities',[]]) findIf {
+				alive _x &&
+				{(_x getVariable ['QS_spawnMenu_spawnedBy','']) isEqualTo _unitUID} &&
+				{(toLowerANSI (typeOf _x)) in _artilleryClasses}
+			}
+		) isNotEqualTo -1;
+		if (
+			!_hasActiveArtillery &&
+			{!(serverNamespace getVariable [_artilleryReservationKey,FALSE])}
+		) then {
+			serverNamespace setVariable [_artilleryReservationKey,TRUE];
+			_artillerySlotGranted = TRUE;
+		};
+	};
+};
+if (!_artillerySlotGranted) exitWith {
+	[_unit,'Spawn Menu: you already have an active artillery vehicle. Destroy or remove it before spawning another.'] call _notify;
 };
 
 _unit setVariable ['QS_spawnMenu_nextSpawn',serverTime + 10,FALSE];
@@ -223,6 +256,9 @@ if (_isAI) then {
 };
 
 if (isNull _entity) exitWith {
+	if (_isArtillery) then {
+		serverNamespace setVariable [_artilleryReservationKey,nil];
+	};
 	if (!isNull _spawnGroup) then {
 		deleteGroup _spawnGroup;
 	};
@@ -237,6 +273,10 @@ if (_isBoat) then {
 };
 _entity setVariable ['QS_spawnMenu_spawnedBy',getPlayerUID _unit,TRUE];
 (missionNamespace getVariable ['QS_spawnMenu_spawnedEntities',[]]) pushBackUnique _entity;
+if (_isArtillery) then {
+	// The registered vehicle now occupies the slot until destroyed or deleted.
+	serverNamespace setVariable [_artilleryReservationKey,nil];
+};
 if (_isVehicle) then {
 	[_entity,_unitUID,side (group _unit)] call QS_fnc_spawnMenuManagedVehicleInit;
 };
@@ -260,8 +300,69 @@ if (_isAI) then {
 	_entity setVariable ['TGC_vehicle_side',side (group _unit),TRUE];
 };
 
-if (!_isAI && {!_isSupplyCrate} && {!isNil 'QS_fnc_vSetup'}) then {
+// Service-capable supply objects need full setup even outside the container families.
+private _entityConfig = configOf _entity;
+private _isServiceAsset = (
+	((getNumber (_entityConfig >> 'attendant')) isEqualTo 1) ||
+	{(['transportAmmo','transportFuel','transportRepair'] findIf {
+		(getNumber (_entityConfig >> _x)) > 0
+	}) isNotEqualTo -1}
+);
+if (
+	!_isAI &&
+	{!_isSupplyCrate || {_isLogisticsContainer} || {_isServiceAsset}} &&
+	{!isNil 'QS_fnc_vSetup'}
+) then {
 	[_entity] call QS_fnc_vSetup;
+};
+if ((typeOf _entity) isEqualTo 'B_CargoNet_01_ammo_F') then {
+	clearWeaponCargoGlobal _entity;
+	clearMagazineCargoGlobal _entity;
+	clearItemCargoGlobal _entity;
+	clearBackpackCargoGlobal _entity;
+	{
+		_x params ['_cargoClass','_quantity'];
+		if (_cargoClass isEqualTo 'FirstAidKit') then {
+			_entity addItemCargoGlobal [_cargoClass,_quantity];
+		} else {
+			_entity addMagazineCargoGlobal [_cargoClass,_quantity];
+		};
+	} forEach [
+		['FirstAidKit',420],
+		['7Rnd_408_Mag',30],
+		['10Rnd_338_Mag',30],
+		['130Rnd_338_Mag',20],
+		['10Rnd_50BW_Mag_F',20],
+		['10Rnd_127x54_Mag',20],
+		['5Rnd_127x108_APDS_Mag',30],
+		['200Rnd_556x45_Box_Tracer_Red_F',60],
+		['30Rnd_556x45_Stanag_Tracer_Red',30],
+		['100Rnd_65x39_caseless_black_mag_tracer',30],
+		['20Rnd_650x39_Cased_Mag_F',30],
+		['30Rnd_65x39_caseless_msbs_mag_Tracer',30],
+		['30Rnd_65x39_caseless_black_mag_Tracer',30],
+		['200Rnd_65x39_cased_Box_Tracer_Red',60],
+		['10Rnd_762x54_Mag',30],
+		['150Rnd_762x54_Box_Tracer',20],
+		['75rnd_762x39_AK12_Mag_Tracer_F',30],
+		['75Rnd_762x39_Mag_Tracer_F',30],
+		['10Rnd_93x64_DMR_05_Mag',20],
+		['150Rnd_93x64_Mag',20],
+		['20Rnd_762x51_Mag',30],
+		['150Rnd_556x45_Drum_Mag_Tracer_F',20],
+		['30Rnd_762x39_AK12_Mag_Tracer_F',30],
+		['30Rnd_762x39_Mag_Tracer_Green_F',30],
+		['HandGrenade',20],
+		['10Rnd_Mk14_762x51_Mag',30],
+		['100Rnd_580x42_Mag_Tracer_F',20],
+		['30Rnd_545x39_Mag_Green_F',30],
+		['30Rnd_580x42_Mag_Tracer_F',30],
+		['30Rnd_9x21_Mag_SMG_02_Tracer_Red',30],
+		['20Rnd_556x45_UW_mag',30],
+		['30Rnd_65x39_caseless_green_mag_Tracer',30],
+		['1Rnd_HE_Grenade_shell',20],
+		['3Rnd_HE_Grenade_shell',20]
+	];
 };
 if ((typeOf _entity) isEqualTo 'I_C_Plane_Civil_01_F') then {
 	[_entity] call (missionNamespace getVariable 'QS_fnc_Q51');
@@ -269,6 +370,21 @@ if ((typeOf _entity) isEqualTo 'I_C_Plane_Civil_01_F') then {
 if ((typeOf _entity) isEqualTo 'B_Heli_Light_01_F') then {
 	_entity addWeaponTurret ['CMFlareLauncher',[-1]];
 	_entity addMagazineTurret ['300Rnd_CMFlare_Chaff_Magazine',[-1]];
+};
+if ((typeOf _entity) in [
+	'B_CTRG_Heli_Transport_01_Assault_F',
+	'B_CTRG_Heli_Transport_01_Assault_sand_F',
+	'B_CTRG_Heli_Transport_01_Assault_tropic_F'
+]) then {
+	_entity animateSource ['hide_benchesfront',0,TRUE];
+};
+if ((typeOf _entity) in [
+	'B_CTRG_Heli_Transport_01_DAP_F',
+	'B_CTRG_Heli_Transport_01_DAP_sand_F',
+	'B_CTRG_Heli_Transport_01_DAP_tropic_F'
+]) then {
+	_entity animateSource ['hide_benchesfront',0,TRUE];
+	_entity animateSource ['hide_benchesback',0,TRUE];
 };
 if (
 	_isLogisticsContainer &&
@@ -349,6 +465,10 @@ if (_vehicleClass in ['O_T_VTOL_02_infantry_dynamicLoadout_F','O_T_VTOL_02_vehic
 		'a3\air_f_exp\vtol_02\data\vtol_02_ext03_r_co.paa'
 	];
 };
+
+// Strip default pylon weapons after setup, while the new aircraft and its
+// turrets are still server-local. The requester's role applies before boarding.
+[_entity,_unitRole] call QS_fnc_restrictPilotPylons;
 
 if (_isVehicle) then {
 	if (isNil {serverNamespace getVariable 'QS_v_Monitor'}) then {

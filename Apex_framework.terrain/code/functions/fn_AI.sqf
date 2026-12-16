@@ -635,6 +635,7 @@ if (_mode isEqualTo 'GROUP') exitWith {
 
 if (!isServer) exitWith {FALSE};
 private _state = missionNamespace getVariable ['QS_primaryPressure_state',createHashMap];
+private _QS_classicDamageEpoch = _state getOrDefault ['damageEpoch',-1];
 private _now = diag_tickTime;
 private _fn_humans = {
 	allPlayers select {
@@ -663,6 +664,10 @@ private _fn_register = {
 	params ['_entity'];
 	_entity setVariable ['QS_primaryPressure_entityEpoch',_state get 'epoch',FALSE];
 	(_state get 'entities') pushBackUnique _entity;
+	// Infantry is registered by unitSetup after its cargo/operator role is known.
+	if (!(_entity isKindOf 'CAManBase')) then {
+		['REGISTER',[_entity],_QS_classicDamageEpoch] call QS_fnc_aoDamageProtection;
+	};
 	if (_entity isKindOf 'CAManBase') then {
 		(_state get 'men') pushBackUnique _entity;
 		_entity setVariable ['QS_primaryPressure_rosterEpoch',_state get 'epoch',TRUE];
@@ -1289,7 +1294,7 @@ private _fn_cancelBuild = {
 	// squads are cancelled; combat casualties in a fully built squad are retained.
 	{
 		if ((_x getVariable ['QS_primaryPressure_entityEpoch',-1]) isEqualTo (_state get 'epoch') && {!(_x call _fn_exempt)}) then {
-			if (!isNull (objectParent _x)) then {(objectParent _x) deleteVehicleCrew _x;} else {deleteVehicle _x;};
+			if (!isNull (objectParent _x)) then {(objectParent _x) deleteVehicleCrew _x;} else {deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:1297',[]] call QS_fnc_vehicleDespawnLog);};
 		};
 	} forEach (units _group);
 	{if ((_x # 4) isEqualTo _group) then {[_x # 1] call _fn_deleteChute;};} forEach (_state get 'air');
@@ -1303,7 +1308,7 @@ private _fn_deleteChute = {
 	// just because a moveOut command was issued in this same scheduler slice.
 	if (!isNull _chute && {((crew _chute) findIf {alive _x || {isPlayer _x}}) < 0}) then {
 		deleteVehicleCrew _chute;
-		deleteVehicle _chute;
+		deleteVehicle (['CONTEXT',_chute,'MISSION_CLEANUP','fn_AI.sqf:1311',[]] call QS_fnc_vehicleDespawnLog);
 	};
 };
 
@@ -1365,6 +1370,7 @@ if (_mode isEqualTo 'INIT') exitWith {
 	private _firePlan = [_now + 90,_fireBudget,_randoms] call _fn_firePlan;
 	_state = createHashMapFromArray [
 		['epoch',_epoch],['pos',+_pos],['radius',_radius],['hq',+_hq],['nodes',_nodes],
+		['damageEpoch',(missionNamespace getVariable ['QS_classicDamage_context',[-1]]) # 0],
 		['posts',[]],
 		['engaged',FALSE],['contactJobs',[]],['contactSerial',0],['nextContact',_now],['nextDispatch',_now],
 		['casualtyJobs',[]],['casualtySeen',[]],['nextCasualty',_now + 10],
@@ -1600,7 +1606,7 @@ if (_mode isEqualTo 'AIR') exitWith {
 				if (!_done && {_now > _deadline || {isNull _chute} || {(_jumper distance2D _landing) > 650}}) then {
 					// Bounded failure recovery: retire a failed insertion, never teleport
 					// a stuck/paragliding AI onto players or wait indefinitely for it.
-					if (!isNull (objectParent _jumper)) then {(objectParent _jumper) deleteVehicleCrew _jumper;} else {deleteVehicle _jumper;};
+					if (!isNull (objectParent _jumper)) then {(objectParent _jumper) deleteVehicleCrew _jumper;} else {deleteVehicle (['CONTEXT',_jumper,'MISSION_CLEANUP','fn_AI.sqf:1609',[]] call QS_fnc_vehicleDespawnLog);};
 					[_chute] call _fn_deleteChute;
 					diag_log format ['[PrimaryAO] DROP_TIMEOUT epoch=%1',_epoch];
 					_done = TRUE;
@@ -2078,7 +2084,7 @@ if (_mode isEqualTo 'WORK') exitWith {
 				};
 				private _members = units _crew;
 				if (isNull _crew || {(count _members) > 4} || {_members isEqualTo []} || {(WEST getFriend (side _crew)) >= 0.6}) then {
-					deleteVehicleCrew _vehicle; deleteVehicle _vehicle;
+					deleteVehicleCrew _vehicle; deleteVehicle (['CONTEXT',_vehicle,'MISSION_CLEANUP','fn_AI.sqf:2087',[]] call QS_fnc_vehicleDespawnLog);
 				} else {
 					{[_x] call _fn_charge; _x call QS_fnc_unitSetup;} forEach _members;
 					[_members,1] call QS_fnc_serverSetAISkill;
@@ -2147,7 +2153,7 @@ if (_mode isEqualTo 'WORK') exitWith {
 		};
 	};
 	if (_delivery isEqualTo 'HELI' && {isNull _heli || {isNull (driver _heli)}}) exitWith {
-		if (!isNull _heli) then {deleteVehicleCrew _heli; deleteVehicle _heli;};
+		if (!isNull _heli) then {deleteVehicleCrew _heli; deleteVehicle (['CONTEXT',_heli,'MISSION_CLEANUP','fn_AI.sqf:2156',[]] call QS_fnc_vehicleDespawnLog);};
 		if (!isNull _cargo) then {deleteGroup _cargo;};
 		if (!isNull _pilots) then {deleteGroup _pilots;};
 		_state set ['reserved',0];
@@ -2509,6 +2515,7 @@ private _QS_module_virtualSectors_attackerCheckDelay = _QS_uiTime + _QS_module_v
 private _QS_module_classic = _isDedicated && (missionNamespace getVariable ['QS_missionConfig_aoType','ZEUS']) isEqualTo 'CLASSIC';
 // Added Code
 private _QS_module_classic_pressure = FALSE;
+private _QS_module_classic_damageEpoch = -1;
 // End Updated Code
 private _QS_module_classic_delay = 10;
 private _QS_module_classic_checkDelay = _QS_uiTime + _QS_module_classic_delay;
@@ -3719,13 +3726,13 @@ for '_x' from 0 to 1 step 0 do {
 										if ((objectParent _x) isKindOf 'AllVehicles') then {
 											(objectParent _x) deleteVehicleCrew _x;
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3729',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3732',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3735',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							};
 						};
@@ -3745,13 +3752,13 @@ for '_x' from 0 to 1 step 0 do {
 											if ((objectParent _x) isKindOf 'AllVehicles') then {
 												(objectParent _x) deleteVehicleCrew _x;
 											} else {
-												deleteVehicle _x;
+												deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3755',[]] call QS_fnc_vehicleDespawnLog);
 											};
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3758',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3761',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								};
 							};
@@ -3775,13 +3782,13 @@ for '_x' from 0 to 1 step 0 do {
 														if ((objectParent _x) isKindOf 'AllVehicles') then {
 															(objectParent _x) deleteVehicleCrew _x;
 														} else {
-															deleteVehicle _x;
+															deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3785',[]] call QS_fnc_vehicleDespawnLog);
 														};
 													} else {
-														deleteVehicle _x;
+														deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3788',[]] call QS_fnc_vehicleDespawnLog);
 													};
 												} else {
-													deleteVehicle _x;
+													deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3791',[]] call QS_fnc_vehicleDespawnLog);
 												};
 											};
 										};
@@ -3800,7 +3807,7 @@ for '_x' from 0 to 1 step 0 do {
 								missionNamespace setVariable ['QS_analytics_entities_deleted',((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),_false];
 								_x setDamage [1,_false];
 								uiSleep 0.1;
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3810',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						};
 					} forEach _QS_module_virtualSectors_uavs;
@@ -3816,13 +3823,13 @@ for '_x' from 0 to 1 step 0 do {
 										if ((objectParent _x) isKindOf 'AllVehicles') then {
 											(objectParent _x) deleteVehicleCrew _x;
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3826',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3829',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:3832',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							};
 						};
@@ -3851,9 +3858,13 @@ for '_x' from 0 to 1 step 0 do {
 	
 	/*/Module classic AOs/*/
 	if (_QS_module_classic) then {
+		// Dynamic call context for native reinforcement helpers; never used by Defend.
+		private _QS_classicDamageEpoch = _QS_module_classic_damageEpoch;
 		if (_QS_uiTime > _QS_module_classic_checkDelay) then {
 			if (missionNamespace getVariable 'QS_classic_AI_triggerInit') then {
 				missionNamespace setVariable ['QS_classic_AI_triggerInit',_false,_false];
+				_QS_module_classic_damageEpoch = (missionNamespace getVariable ['QS_classicDamage_context',[-1]]) # 0;
+				_QS_classicDamageEpoch = _QS_module_classic_damageEpoch;
 				_QS_module_classic_aoPos = missionNamespace getVariable 'QS_AOpos';
 				_QS_module_classic_aoSize = missionNamespace getVariable 'QS_aoSize';
 				_QS_module_classic_aoData = missionNamespace getVariable 'QS_classic_AOData';
@@ -3862,7 +3873,7 @@ for '_x' from 0 to 1 step 0 do {
 				waitUntil {
 					(scriptDone _QS_module_classic_terrainData)
 				};
-				_QS_module_classic_scriptCreateEnemy = [_QS_module_classic_aoPos,_false,_QS_module_classic_aoData] spawn _fn_aoEnemy;
+				_QS_module_classic_scriptCreateEnemy = [_QS_module_classic_aoPos,_false,_QS_module_classic_aoData,_QS_classicDamageEpoch] spawn _fn_aoEnemy;
 				waitUntil {
 					(scriptDone _QS_module_classic_scriptCreateEnemy)
 				};
@@ -3870,7 +3881,10 @@ for '_x' from 0 to 1 step 0 do {
 					_QS_module_classic_aoUrbanSpawning &&
 					(missionNamespace getVariable ['QS_ao_urbanSpawn',_false])
 				) then {
-					_QS_module_classic_scriptAOUrbanSpawn = ['INIT'] spawn _fn_aoUrbanSpawn;
+					_QS_module_classic_scriptAOUrbanSpawn = [_fn_aoUrbanSpawn,_QS_classicDamageEpoch] spawn {
+						params ['_spawnUrban','_QS_classicDamageEpoch'];
+						['INIT'] call _spawnUrban;
+					};
 					waitUntil {
 						(scriptDone _QS_module_classic_scriptAOUrbanSpawn)
 					};
@@ -4039,13 +4053,7 @@ for '_x' from 0 to 1 step 0 do {
 							_QS_module_classic_uav_checkDelay = diag_tickTime + _QS_module_classic_uav_delay;
 						};
 					};
-/* Legacy Code as of 9.9.2026 */
-//|					if (_QS_module_viperTeam) then {
-// Updated Code
-					// PRIMARY AO: bypass separate automatic Viper top-ups while the shared
-					// controller is active. Existing Vipers remain; no specialist spawner is added.
-					if (_QS_module_viperTeam && {!_QS_module_classic_pressure}) then {
-// End Updated Code
+					if (_QS_module_viperTeam) then {
 						if (_QS_uiTime > _QS_module_viperTeam_checkDelay) then {
 							if (_QS_uiTime > _QS_module_viperTeam_respawnCheckDelay) then {
 								if ((count _QS_module_unitBehaviors_localUnits) < _QS_unitCap) then {
@@ -4156,13 +4164,13 @@ for '_x' from 0 to 1 step 0 do {
 														if ((objectParent _x) isKindOf 'AllVehicles') then {
 															(objectParent _x) deleteVehicleCrew _x;
 														} else {
-															deleteVehicle _x;
+															deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4173',[]] call QS_fnc_vehicleDespawnLog);
 														};
 													} else {
-														deleteVehicle _x;
+														deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4176',[]] call QS_fnc_vehicleDespawnLog);
 													};
 												} else {
-													deleteVehicle _x;
+													deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4179',[]] call QS_fnc_vehicleDespawnLog);
 												};
 											};
 										};
@@ -4184,13 +4192,13 @@ for '_x' from 0 to 1 step 0 do {
 												if ((objectParent _x) isKindOf 'AllVehicles') then {
 													(objectParent _x) deleteVehicleCrew _x;
 												} else {
-													deleteVehicle _x;
+													deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4201',[]] call QS_fnc_vehicleDespawnLog);
 												};
 											} else {
-												deleteVehicle _x;
+												deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4204',[]] call QS_fnc_vehicleDespawnLog);
 											};
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4207',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									};
 								};
@@ -4209,13 +4217,13 @@ for '_x' from 0 to 1 step 0 do {
 											if ((objectParent _x) isKindOf 'AllVehicles') then {
 												(objectParent _x) deleteVehicleCrew _x;
 											} else {
-												deleteVehicle _x;
+												deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4226',[]] call QS_fnc_vehicleDespawnLog);
 											};
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4229',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4232',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								};
 							};
@@ -4233,13 +4241,13 @@ for '_x' from 0 to 1 step 0 do {
 											if ((objectParent _x) isKindOf 'AllVehicles') then {
 												(objectParent _x) deleteVehicleCrew _x;
 											} else {
-												deleteVehicle _x;
+												deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4250',[]] call QS_fnc_vehicleDespawnLog);
 											};
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4253',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4256',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								};
 							};
@@ -4257,13 +4265,13 @@ for '_x' from 0 to 1 step 0 do {
 											if ((objectParent _x) isKindOf 'AllVehicles') then {
 												(objectParent _x) deleteVehicleCrew _x;
 											} else {
-												deleteVehicle _x;
+												deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4274',[]] call QS_fnc_vehicleDespawnLog);
 											};
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4277',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4280',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								};
 							};
@@ -4282,13 +4290,13 @@ for '_x' from 0 to 1 step 0 do {
 											if ((objectParent _x) isKindOf 'AllVehicles') then {
 												(objectParent _x) deleteVehicleCrew _x;
 											} else {
-												deleteVehicle _x;
+												deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4299',[]] call QS_fnc_vehicleDespawnLog);
 											};
 										} else {
-											deleteVehicle _x;
+											deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4302',[]] call QS_fnc_vehicleDespawnLog);
 										};
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4305',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								};
 							};
@@ -4320,13 +4328,13 @@ for '_x' from 0 to 1 step 0 do {
 									if ((objectParent _x) isKindOf 'AllVehicles') then {
 										(objectParent _x) deleteVehicleCrew _x;
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4337',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4340',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							} else {
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4343',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						} forEach _QS_module_grid_enemy_X;
 					} forEach _QS_module_grid_enemy;
@@ -4341,13 +4349,13 @@ for '_x' from 0 to 1 step 0 do {
 									if ((objectParent _x) isKindOf 'AllVehicles') then {
 										(objectParent _x) deleteVehicleCrew _x;
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4358',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4361',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							} else {
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4364',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						};
 					} forEach (missionNamespace getVariable ['QS_primaryObjective_civilians',[]]);
@@ -4362,13 +4370,13 @@ for '_x' from 0 to 1 step 0 do {
 									if ((objectParent _x) isKindOf 'AllVehicles') then {
 										(objectParent _x) deleteVehicleCrew _x;
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4379',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4382',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							} else {
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4385',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						};
 					} count (missionNamespace getVariable 'QS_aoAnimals');
@@ -4383,13 +4391,13 @@ for '_x' from 0 to 1 step 0 do {
 									if ((objectParent _x) isKindOf 'AllVehicles') then {
 										(objectParent _x) deleteVehicleCrew _x;
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4400',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4403',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							} else {
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4406',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						};
 					} forEach _QS_module_grid_defendUnits;
@@ -4527,13 +4535,13 @@ for '_x' from 0 to 1 step 0 do {
 									if ((objectParent _x) isKindOf 'AllVehicles') then {
 										(objectParent _x) deleteVehicleCrew _x;
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4544',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4547',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							} else {
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4550',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						};
 					} forEach _QS_module_grid_defendUnits;
@@ -4569,13 +4577,13 @@ for '_x' from 0 to 1 step 0 do {
 									if ((objectParent _x) isKindOf 'AllVehicles') then {
 										(objectParent _x) deleteVehicleCrew _x;
 									} else {
-										deleteVehicle _x;
+										deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4586',[]] call QS_fnc_vehicleDespawnLog);
 									};
 								} else {
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4589',[]] call QS_fnc_vehicleDespawnLog);
 								};
 							} else {
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4592',[]] call QS_fnc_vehicleDespawnLog);
 							};
 						};
 					} forEach _QS_module_ambientHostility_entities;
@@ -4603,7 +4611,7 @@ for '_x' from 0 to 1 step 0 do {
 												) then {
 													(objectParent _x) deleteVehicleCrew _x;
 												} else {
-													deleteVehicle _x;
+													deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_AI.sqf:4620',[]] call QS_fnc_vehicleDespawnLog);
 												};
 											};
 										} forEach _QS_module_ambientHostility_entities;

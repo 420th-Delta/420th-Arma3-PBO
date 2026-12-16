@@ -19,6 +19,16 @@ private _cursorTarget = cursorTarget;
 private _anim = '';
 private _object = objNull;
 _attachedObjects = (attachedObjects QS_player) select {!isObjectHidden _x};
+private _protectedCargo = _attachedObjects select {(_x getVariable ['QS_cargoMove_state',[]]) isNotEqualTo []};
+if (_protectedCargo isNotEqualTo []) exitWith {
+	private _cargo = _protectedCargo # 0;
+	if ([_cargo] call QS_fnc_isBoundingBoxIntersected) then {
+		50 cutText [localize 'STR_QS_Text_120','PLAIN DOWN',0.5];
+	} else {
+		[_cargo,getPosASLVisual _cargo,[vectorDirVisual _cargo,vectorUpVisual _cargo]] spawn QS_fnc_cargoPlaceClient;
+	};
+	TRUE
+};
 if (_attachedObjects isNotEqualTo []) then {
 	{
 		if (!isNull _x) then {

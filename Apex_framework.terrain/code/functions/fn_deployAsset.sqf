@@ -48,7 +48,7 @@ if (_state isEqualTo -1) exitWith {
 				{
 					if (_x isEqualType objNull) then {
 						_x removeAllEventHandlers 'Deleted';
-						deleteVehicle _x;
+						deleteVehicle (['CONTEXT',_x,'REPLACED','fn_deployAsset.sqf:51',[]] call QS_fnc_vehicleDespawnLog);
 					};
 				} forEach _assets;
 				QS_system_builtObjects = QS_system_builtObjects select {!isNull _x};
@@ -83,7 +83,7 @@ if (_state isEqualTo 0) exitWith {
 			{
 				_entity removeEventHandler _x;
 			} forEach _deploy_handlers;
-			private _deployParams = _entity getVariable ['QS_logistics_deployParams',[30,30,30,30,100,30,500]];
+			private _deployParams = _entity getVariable ['QS_logistics_deployParams',[30,60,30,60,100,30,500]];
 			_deployParams params [
 				'_deploySafeRadius',
 				'_deployCooldown',
@@ -109,7 +109,7 @@ if (_state isEqualTo 0) exitWith {
 				if (_assets isNotEqualTo []) then {
 					{
 						if (_x isEqualType objNull) then {
-							deleteVehicle _x;
+							deleteVehicle (['CONTEXT',_x,'REPLACED','fn_deployAsset.sqf:112',[]] call QS_fnc_vehicleDespawnLog);
 						};
 					} forEach _assets;
 					QS_system_builtObjects = QS_system_builtObjects select {!isNull _x};
@@ -155,7 +155,7 @@ if (_state isEqualTo 1) exitWith {
 				((_entity setOwner 2) || (diag_tickTime > _timeout))
 			};
 			_vIndex = [_entity] call _findVehicleMonitorIndex;
-			private _deployParams = _entity getVariable ['QS_logistics_deployParams',[30,30,30,30,100,30,500]];
+			private _deployParams = _entity getVariable ['QS_logistics_deployParams',[30,60,30,60,100,30,500]];
 			_deployParams params [
 				'_deploySafeRadius',
 				'_deployCooldown',

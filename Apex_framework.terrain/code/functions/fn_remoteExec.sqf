@@ -235,6 +235,12 @@ if (_clientToServer) then {
 	};
 };
 if (_rejectRequest) exitWith {};
+if (_case in [16,121] && {hasInterface} && {(!_isRx) || {_isRxJ} || {_rxID isNotEqualTo 2}}) exitWith {
+ if (diag_tickTime > (localNamespace getVariable ['QS_roleRejectLogAt',-1])) then {
+  localNamespace setVariable ['QS_roleRejectLogAt',diag_tickTime + 10];
+  diag_log format ['ROLE REJECT case=%1 sender=%2 reason=origin',_case,_rxID];
+ };
+};
 if (_case < 10) exitWith {
 	if (_case isEqualTo -2) then {
 		_build = getMissionConfigValue ['missionProductStatus','Stable'];
@@ -262,9 +268,9 @@ if (_case < 10) exitWith {
 			if (
 				(_client isEqualType objNull) &&
 				{(isPlayer _client)} &&
-				{(_didJIP isEqualType TRUE)}
+				{(_didJIP isEqualType TRUE)} && {_isRx} && {!_isRxJ} && {_rxID > 2} && {_clientOwner isEqualTo _rxID} && {owner _client isEqualTo _rxID} && {getPlayerUID _client isEqualTo _puid}
 			) then {
-				[_client,_didJIP,_clientOwner,_puid] spawn (missionNamespace getVariable 'QS_fnc_initPlayerServer');
+				[_client,_didJIP,_clientOwner,_puid,_this param [5,'']] spawn (missionNamespace getVariable 'QS_fnc_initPlayerServer');
 			};
 		};
 	};
@@ -278,7 +284,7 @@ if (_case < 10) exitWith {
 				if (isServer) then {
 					missionNamespace setVariable ['QS_analytics_entities_deleted',((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),FALSE];
 				};
-				deleteVehicle _x;
+				deleteVehicle (['CONTEXT',_x,'MANUAL','fn_remoteExec.sqf:287',[]] call QS_fnc_vehicleDespawnLog);
 			} count (attachedObjects _POW);
 			_POW playAction 'Default';
 			['switchMove',_POW,''] remoteExec ['QS_fnc_remoteExecCmd',0,FALSE];
@@ -518,8 +524,8 @@ if (_case < 20) exitWith {
 	};
 	/*/ Role Set/*/
 	if (_case isEqualTo 16) exitWith {
-		params ['','_role'];
-		['INIT_ROLE',_role] call (missionNamespace getVariable ['QS_fnc_roles',{}]);
+		if (!hasInterface || {!_isRx} || {_isRxJ} || {_rxID isNotEqualTo 2}) exitWith {};
+		['CLIENT_SYNC',_this param [1,[]],_this param [2,'selection']] call QS_fnc_roles;
 	};
 	/*/ Remote Delete/*/
 	if (_case isEqualTo 17) exitWith {
@@ -558,11 +564,11 @@ if (_case < 20) exitWith {
 					{
 						missionNamespace setVariable ['QS_analytics_entities_deleted',((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),FALSE];
 						[0,_x] call QS_fnc_eventAttach;
-						deleteVehicle _x;
+						deleteVehicle (['CONTEXT',_x,'MANUAL','fn_remoteExec.sqf:567',[]] call QS_fnc_vehicleDespawnLog);
 					} count (attachedObjects _object);
 				};
 				missionNamespace setVariable ['QS_analytics_entities_deleted',((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),FALSE];
-				deleteVehicle _object;
+				deleteVehicle (['CONTEXT',_object,'MANUAL','fn_remoteExec.sqf:571',[]] call QS_fnc_vehicleDespawnLog);
 				if (
 					!isNull _spawnMenuUavGroup &&
 					{(units _spawnMenuUavGroup) isEqualTo []}
@@ -585,7 +591,7 @@ if (_case < 20) exitWith {
 								if (!isNull (attachedTo _x)) then {
 									[0,_x] call QS_fnc_eventAttach;
 								};
-								deleteVehicle _x;
+								deleteVehicle (['CONTEXT',_x,'MANUAL','fn_remoteExec.sqf:594',[]] call QS_fnc_vehicleDespawnLog);
 							} count (attachedObjects _obj);
 						};
 						missionNamespace setVariable [
@@ -596,7 +602,7 @@ if (_case < 20) exitWith {
 						if (!isNull (attachedTo _obj)) then {
 							[0,_obj] call QS_fnc_eventAttach;
 						};
-						deleteVehicle _obj;
+						deleteVehicle (['CONTEXT',_obj,'MANUAL','fn_remoteExec.sqf:605',[]] call QS_fnc_vehicleDespawnLog);
 					} forEach _object;
 				};
 			};
@@ -800,7 +806,7 @@ if (_case < 30) exitWith {
 					((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),
 					FALSE
 				];
-				deleteVehicle _unit;
+				deleteVehicle (['CONTEXT',_unit,'MANUAL','fn_remoteExec.sqf:809',[]] call QS_fnc_vehicleDespawnLog);
 				_agent setPosWorld _unitPos;
 				if (isDedicated) then {
 					[141,_agent] remoteExec ['QS_fnc_remoteExec',(allPlayers inAreaArray [_agent,30,30,0,FALSE]),FALSE];
@@ -1049,16 +1055,25 @@ if (_case < 40) exitWith {
 			};
 		};
 	};
-	/*/===== AFK kick/*/
-	if (_case isEqualTo 33) then {
+	/*/===== AFK timeout/*/
+	if (_case isEqualTo 33) exitWith {
 		params ['','_cid','_profileName'];
-		if (isDedicated) then {
-			if (_rxID isEqualTo _cid) then {
-				diag_log format ['***** ADMIN ***** %1 ***** %2 kicked for AFK timeout *****',time,_profileName];
-				['systemChat',(format ['%2 %1 %3',_profileName,localize 'STR_QS_Chat_144',localize 'STR_QS_Chat_145'])] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
-				([] call (uiNamespace getVariable 'QS_fnc_serverCommandPassword')) serverCommand (format ['#kick %1 AFK timeout',_cid]);
-			};
+		if (!isDedicated || {!_clientToServer} || {_rxID isNotEqualTo _cid}) exitWith {};
+		// A stale or rejected pilot request must never fall through to the kick.
+		if ((count _this) > 3) exitWith {
+			private _expected = _this param [3,[],[[]]];
+			private _unit = _expected param [0,objNull,[objNull]];
+			if (isNull _unit || {!isPlayer _unit} || {owner _unit isNotEqualTo _rxID}) exitWith {};
+			private _state = _unit getVariable ['QS_roleState',[]];
+			if ((count _state) isNotEqualTo 6 || {_state isNotEqualTo _expected}) exitWith {};
+			if ((_state # 2) isNotEqualTo (_unit getVariable ['QS_roleSession',-1])) exitWith {};
+			if ((['PILOT_AFK_TIMEOUT',_state # 5] call QS_fnc_roles) <= 0) exitWith {};
+			if ((_state # 1) in (['ALL'] call QS_fnc_whitelist)) exitWith {};
+			['HANDLE',['HANDLE_REQUEST_ROLE',_state # 1,WEST,'rifleman',_unit,FALSE,TRUE,'pilot_afk',_state]] call QS_fnc_roles;
 		};
+		diag_log format ['***** ADMIN ***** %1 ***** %2 kicked for AFK timeout *****',time,_profileName];
+		['systemChat',(format ['%2 %1 %3',_profileName,localize 'STR_QS_Chat_144',localize 'STR_QS_Chat_145'])] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
+		([] call (uiNamespace getVariable 'QS_fnc_serverCommandPassword')) serverCommand (format ['#kick %1 AFK timeout',_cid]);
 	};
 	/*/===== Notification/*/
 	if (_case isEqualTo 34) then {
@@ -1213,6 +1228,10 @@ if (_case < 50) exitWith {
 	/*/===== Unload Cargo Global/*/
 	if (_case isEqualTo 45) then {
 		params ['','_vehicle','_requestedObject','_azi','_position','_clientOwner',['_positionOnly',FALSE],['_attempt',0]];
+		if (!(_requestedObject isKindOf 'CAManBase') && {!isSimpleObject _requestedObject}) exitWith {
+			private _actor = (allPlayers select {owner _x isEqualTo _clientOwner && {!(_x isKindOf 'HeadlessClient_F')}}) param [0,objNull];
+			['PLACE',_requestedObject,_position,_azi,[],_actor] call QS_fnc_cargoMove;
+		};
 		if (!local _requestedObject) exitWith {
 			if (_attempt < 2) then {
 				[45,_vehicle,_requestedObject,_azi,_position,_clientOwner,_positionOnly,(_attempt + 1)] remoteExec ['QS_fnc_remoteExec',_requestedObject,FALSE];
@@ -1308,7 +1327,7 @@ if (_case < 60) exitWith {
 					if (_isLocal) then {
 						_this allowDamage FALSE;
 						if ((allPlayers inAreaArray [_object,50,50,0,FALSE]) isEqualTo []) then {
-							deleteVehicle _object;
+							deleteVehicle (['CONTEXT',_object,'MANUAL','fn_remoteExec.sqf:1317',[]] call QS_fnc_vehicleDespawnLog);
 						};
 					} else {
 						[144,_object] remoteExec ['QS_fnc_remoteExec',_object,FALSE];
@@ -1326,7 +1345,7 @@ if (_case < 60) exitWith {
 				'Killed',
 				{
 					params ['_object'];
-					deleteVehicle _object;
+					deleteVehicle (['CONTEXT',_object,'MANUAL','fn_remoteExec.sqf:1335',[]] call QS_fnc_vehicleDespawnLog);
 				}
 			];
 			// To Do: Optimise this section
@@ -1354,7 +1373,7 @@ if (_case < 60) exitWith {
 										((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),
 										FALSE
 									];
-									deleteVehicle _x;
+									deleteVehicle (['CONTEXT',_x,'MANUAL','fn_remoteExec.sqf:1363',[]] call QS_fnc_vehicleDespawnLog);
 									uiSleep 0.01;
 								};
 							};
@@ -1408,7 +1427,7 @@ if (_case < 60) exitWith {
 				{
 					if (!isNull _x) then {
 						missionNamespace setVariable ['QS_analytics_entities_deleted',((missionNamespace getVariable 'QS_analytics_entities_deleted') + 1),FALSE];
-						deleteVehicle _x;
+						deleteVehicle (['CONTEXT',_x,'MANUAL','fn_remoteExec.sqf:1417',[]] call QS_fnc_vehicleDespawnLog);
 					};
 					uiSleep 0.025;
 				} count _toDelete;
@@ -1637,8 +1656,12 @@ if (_case < 70) exitWith {
 			{(_state isEqualType FALSE)} &&
 			{(_unit isKindOf 'CAManBase')}
 		) then {
-			_unit setUnconscious _state;
-			_unit setCaptive _captiveState;
+			if (!_state && {(_unit getVariable ['TGC_aiCasualty',[]]) isNotEqualTo []}) then {
+				['REVIVE',_unit] call TGC_fnc_friendlyAICasualty;
+			} else {
+				_unit setUnconscious _state;
+				_unit setCaptive _captiveState;
+			};
 			if (!isPlayer _unit) then {
 				['switchMove',_unit,'AmovPpneMstpSnonWnonDnon'] remoteExec ['QS_fnc_remoteExecCmd',0,FALSE];
 			};
@@ -2199,7 +2222,7 @@ if (_case < 100) exitWith {
 			{
 				if (local _x) then {
 					if (!(_x getVariable ['QS_missionObject_protected',FALSE])) then {
-						deleteVehicle _x;
+						deleteVehicle (['CONTEXT',_x,'MANUAL','fn_remoteExec.sqf:2212',[]] call QS_fnc_vehicleDespawnLog);
 					};
 				};
 			} forEach (allMissionObjects 'EmptyDetector');
@@ -2218,7 +2241,7 @@ if (_case < 100) exitWith {
 		_unitFace = face _unit;
 		_agent = createVehicle [_unitType,[0,0,0],[],0,'NONE'];
 		_agent enableAIFeature ['ALL',FALSE];
-		deleteVehicle _unit;
+		deleteVehicle (['CONTEXT',_unit,'MANUAL','fn_remoteExec.sqf:2231',[]] call QS_fnc_vehicleDespawnLog);
 		_agent setPosWorld _unitPos;
 		removeAllWeapons _agent;
 		removeGoggles _agent;
@@ -2607,6 +2630,7 @@ if (_case < 110) exitWith {
 					_vehicle setPylonLoadout [_x # 0,_x # 3,TRUE,_x # 2];
 				};
 			} forEach _pylonData;
+			[_vehicle] call QS_fnc_restrictPilotPylons;
 			
 			// Laser
 			if (local _vehicle) then {
@@ -2730,6 +2754,19 @@ if (_case < 120) exitWith {
 	};
 };
 if (_case < 130) exitWith {
+// Recovery never assigns a role or resets equipment. Return only the current snapshot.
+if (_case isEqualTo 127 && {isServer} && {_isRx} && {!_isRxJ}) then {
+ private _unit = _this param [1,objNull,[objNull]];
+ if (!isNull _unit && {isPlayer _unit} && {owner _unit isEqualTo _rxID}) then {
+  if (diag_tickTime > (_unit getVariable ['QS_roleSyncAt',-1])) then {
+   _unit setVariable ['QS_roleSyncAt',diag_tickTime + 5];
+   private _state = _unit getVariable ['QS_roleState',[]];
+   private _reason = ['sync','pilot_afk'] select ((_state param [3,-1]) isEqualTo (_unit getVariable ['QS_pilotAfkRevision',-2]));
+   [16,_state,_reason] remoteExec ['QS_fnc_remoteExec',_unit,FALSE];
+  };
+ };
+};
+
 	if (_case isEqualTo 120) then {
 		if (isDedicated) then {
 			params ['','_mode','_args'];
@@ -2738,12 +2775,17 @@ if (_case < 130) exitWith {
 	};
 	/*/ Role queue client event /*/
 	if (_case isEqualTo 121) then {
-		if (hasInterface) then {
+		if (hasInterface && {_isRx} && {!_isRxJ} && {_rxID isEqualTo 2}) then {
+            if (count _this != 5) exitWith {};
+            _this params ['','_payload','_target','_uid','_session'];
+            if (!(_payload isEqualType []) || {count _payload < 2} || {_target isNotEqualTo player} || {_uid isNotEqualTo getPlayerUID player} || {_session isNotEqualTo (localNamespace getVariable ['QS_loginSession',-1])}) exitWith {};
+            _this = _payload;
+			if ((_this # 1) isEqualTo 'ASSIGNED') then {['CLIENT_SYNC',_this param [5,[]],'queue'] call QS_fnc_roles;};
 			private _event = _this # 1;
 			if (_event isEqualTo 'HINT') then {
 				['CLIENT_QUEUE_EVENT','HINT','',WEST,(_this # 2)] call (missionNamespace getVariable 'QS_fnc_roles');
 			} else {
-				['CLIENT_QUEUE_EVENT',_event,(_this param [2,'']),(_this param [3,WEST]),'',(_this param [4,90])] call (missionNamespace getVariable 'QS_fnc_roles');
+				['CLIENT_QUEUE_EVENT',_event,(_this param [2,'']),(_this param [3,WEST]),'',(_this param [4,90]),(_this param [5,[]])] call (missionNamespace getVariable 'QS_fnc_roles');
 			};
 		};
 	};
@@ -2772,7 +2814,9 @@ if (_case < 130) exitWith {
 	if (_case isEqualTo 125) then {
 		if (hasInterface && {_isRx} && {_rxID isEqualTo 2}) then {
 			params ['','_args'];
-			_args params ['_atClientMisc','_supporterLevel','_loginVal','_notifyWhitelist'];
+			_args params ['_atClientMisc','_supporterLevel','_loginVal','_notifyWhitelist','_unit','_session'];
+			if (_unit isNotEqualTo player || {(localNamespace getVariable ['QS_loginSession',-1]) isEqualTo _session}) exitWith {};
+			localNamespace setVariable ['QS_loginSession',_session];
 			missionNamespace setVariable ['QS_atClientMisc',_atClientMisc,FALSE];
 			player setVariable ['QS_ClientSupporterLevel',_supporterLevel,FALSE];
 			player setVariable ['QS_5551212',_loginVal,FALSE];

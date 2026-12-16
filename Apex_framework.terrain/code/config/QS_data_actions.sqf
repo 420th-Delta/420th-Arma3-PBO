@@ -14,6 +14,14 @@ Description:
 ___________________________________________/*/
 
 [
+	'Take Ownership',
+	'Vehicle Access',
+	'Enter Owned Vehicle',
+	'Enter Owned Vehicle: Driver',
+	'Enter Owned Vehicle: Commander',
+	'Enter Owned Vehicle: Gunner',
+	'Enter Owned Vehicle: Auxiliary Turret / FFV',
+	'Enter Owned Vehicle: Passenger',
 	localize 'STR_QS_Interact_036',			// Sit
 	localize 'STR_QS_Interact_066',			// Stand
 	localize 'STR_QS_Interact_003',			// Escort
@@ -36,6 +44,7 @@ ___________________________________________/*/
 	localize 'STR_QS_Interact_015',			// Unflip
 	localize 'STR_QS_Interact_016',			// Revive
 	localize 'STR_A3_Arsenal',				// Arsenal
+	'Halo Jump',
 	localize 'STR_QS_Interact_019',			// Beacons On
 	localize 'STR_QS_Interact_020',			// Beacons Off
 	localize 'STR_QS_Interact_021',			// Tow

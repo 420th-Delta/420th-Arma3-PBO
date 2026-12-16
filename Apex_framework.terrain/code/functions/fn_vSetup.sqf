@@ -14,6 +14,7 @@ Description:
 _____________________________________________________/*/
 
 params ['_u',['_z',FALSE],['_wreckable',FALSE]];
+[_u] call TGC_fnc_addDamageProtection;
 private _fn_addManagedEventHandler = {
 	params ['_entity','_eventType','_handler','_idVariable'];
 	private _existingEH = _entity getVariable [_idVariable,-1];
@@ -417,7 +418,7 @@ if (_u isKindOf 'LandVehicle') then {
 						[0,_x] call QS_fnc_eventAttach;
 						if (!isPlayer _x) then {
 							_x setDamage [1,FALSE];
-							deleteVehicle _x;
+							deleteVehicle (['CONTEXT',_x,'REMOVED','fn_vSetup.sqf:420',[]] call QS_fnc_vehicleDespawnLog);
 						};
 					} forEach (attachedObjects _vehicle);
 				};
@@ -434,7 +435,7 @@ if (_u isKindOf 'LandVehicle') then {
 						[0,_x] call QS_fnc_eventAttach;
 						if (!isPlayer _x) then {
 							_x setDamage [1,FALSE];
-							deleteVehicle _x;
+							deleteVehicle (['CONTEXT',_x,'REMOVED','fn_vSetup.sqf:437',[]] call QS_fnc_vehicleDespawnLog);
 						};
 					} forEach (attachedObjects _vehicle);
 				};
@@ -701,14 +702,9 @@ if ((QS_hashmap_configfile getOrDefaultCall [format ['cfgvehicles_%1_attendant',
 		} else {
 			_transportSoldier = round (_transportSoldier * 1.5);
 		};
-		if (_t2 isKindOf 'Van_02_medevac_base_F') then {
-			_transportSoldier = 2;
-		};
-		_u setVariable ['QS_medicalVehicle_reviveTickets',_transportSoldier,TRUE];
+		_u setVariable ['QS_medicalVehicle_reviveTickets',(_transportSoldier max 8),TRUE];
 	} else {
-		if (!(_u isKindOf 'UAV_06_base_F')) then {
-			_u setVariable ['QS_medicalVehicle_reviveTickets',4,TRUE];
-		};
+		_u setVariable ['QS_medicalVehicle_reviveTickets',8,TRUE];
 	};
 };
 // Misc Services/Logistics
@@ -718,6 +714,7 @@ if (_t2 in ['flexibletank_01_sand_f','flexibletank_01_forest_f']) then {
 };
 if (_t2 in [
 	'land_pod_heli_transport_04_ammo_f','land_pod_heli_transport_04_ammo_black_f',
+	'land_pod_heli_transport_04_fuel_f','land_pod_heli_transport_04_fuel_black_f',
 	'land_pod_heli_transport_04_repair_f','land_pod_heli_transport_04_repair_black_f',
 	'land_pod_heli_transport_04_box_f','land_pod_heli_transport_04_box_black_f',
 	'land_pod_heli_transport_04_covered_f','land_pod_heli_transport_04_covered_black_f',
@@ -760,7 +757,7 @@ if ((['LandVehicle','Air','Ship'] findIf { _u isKindOf _x }) isNotEqualTo -1) th
 		params ['_vehicle'];
 		private _attachedObjs = [_vehicle] call QS_fnc_getAllAttached;
 		{
-			deleteVehicle _x;
+			deleteVehicle (['CONTEXT',_x,'REMOVED','fn_vSetup.sqf:764',[]] call QS_fnc_vehicleDespawnLog);
 		} forEach _attachedObjs;
 		if (_vehicle isKindOf 'Plane') then {
 			if ((getVehicleCargo _vehicle) isNotEqualTo []) then {
@@ -817,6 +814,7 @@ if (isDedicated) then {
 			);
 			if (_isLocal) then {
 				[_vehicle] call QS_fnc_updateVehicleUnloadPolicy;
+				[_vehicle] call QS_fnc_vehicleAccessApply;
 				if ((_vehicle getVariable ['QS_spawnMenu_spawnedBy','']) isNotEqualTo '') then {
 					if (_damageEHActive) then {
 						_vehicle removeEventHandler ['HandleDamage',_damageEH];
@@ -831,6 +829,7 @@ if (isDedicated) then {
 				};
 				if (
 					(lockedDriver _vehicle) &&
+					{(_vehicle getVariable ['QS_vehicleAccess_ownerUID','']) isEqualTo ''} &&
 					(!(_vehicle getVariable ['QS_driver_disabled',FALSE]))
 				) then {
 					[_vehicle,FALSE] remoteExec ['lockDriver',0,FALSE];

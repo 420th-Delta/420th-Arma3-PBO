@@ -13,7 +13,7 @@ Description:
 	https://community.bistudio.com/wiki/Description.ext
 ____________________________________________/*/
 
-briefingName = "Invade & Annex: Apex Edition";
+briefingName = "420th Delta Invade & Annex";
 missionProductVersion = "";
 missionProductStatus = "Stable";
 missionProductDate = "";
@@ -63,6 +63,7 @@ overrideFeedback = 1; 									// 0: force default handling, 1+: allow custom ha
 unsafeCVL=1;											// Setting to 0 will disable nighttime AO illumination (ambient fire).  https://community.bistudio.com/wiki/createVehicleLocal
 debriefing = 1;
 disableHangarLoadouts = 1;							// 1 disables hangar pylon/loadout selection mission-wide.
+QS_protectTerrainBuildings = 1;
 
 windyCoef = 0.60;										// How strong is wind sound at altitude. https://community.bistudio.com/wiki/enableEnvironment
 
@@ -74,10 +75,10 @@ ReviveRequiredItemsFakConsumed = 1;						// Apex Framework Notes: If set as 0, F
 ReviveDelay = 6;										// Apex Framework Notes: Not used (we link to animation speed instead)										//time needed to revive someone (in secs)
 ReviveMedicSpeedMultiplier = 2;							// Apex Framework Notes: Not used																			//speed multiplier for revive performed by medic
 ReviveForceRespawnDelay = 3;							// Apex Framework Notes: Not used																			//time needed to perform force respawn (in secs)
-ReviveBleedOutDelay = 600;								// Apex Framework Notes: General bleedout time. default: 600 seconds (10 minutes)							//unconscious state duration (in secs)
+ReviveBleedOutDelay = 300;								// Apex Framework Notes: General bleedout time. default: 600 seconds (10 minutes)							//unconscious state duration (in secs)
 
 respawn = 3;											/*/ 0 = none. 1 = bird. 2 = instant where died. 3 = base or respawn_west marker. 4 = respawn with team, or bird. 5 = into AI or bird./*/
-respawnDelay = 5;										/*/ Delay prior to respawn/*/
+respawnDelay = 0;										/*/ Delay prior to respawn/*/
 respawnDialog = 0;										/*/ default = 1. show respawn timer and scoreboard when killed./*/
 respawnOnStart = 0;
 
@@ -106,10 +107,15 @@ class CfgFunctions {
 	#include "420th\userinputmenus\CfgFunctions.cpp"
 	class QS {
 		class apex_framework {
+			class vehicleDespawnReport {file = "code\functions\fn_vehicleDespawnReport.sqf";};
+			class vehicleDespawnLogInit {file = "code\functions\fn_vehicleDespawnLogInit.sqf"; preInit = 1;};
+			class vehicleDespawnLog {file = "code\functions\fn_vehicleDespawnLog.sqf";};
 			class perfInit {file = "code\functions\fn_perfInit.sqf"; preInit = 1;};
 			class perfBegin {file = "code\functions\fn_perfBegin.sqf";};
 			class perfEnd {file = "code\functions\fn_perfEnd.sqf";};
 			class corruptTransformDiagnostics {file = "code\functions\fn_corruptTransformDiagnostics.sqf"; postInit = 1;};
+			class protectTerrainBuildings {file = "code\functions\fn_protectTerrainBuildings.sqf"; postInit = 1;};
+			class idapHouseProtection {file = "code\functions\fn_idapHouseProtection.sqf";};
 			class addWeapon {file = "code\functions\fn_addWeapon.sqf";};
 			class ahScanString {file = "code\functions\fn_ahScanString.sqf";};
 			class attachToRelative {file = "code\functions\fn_attachToRelative.sqf";};
@@ -149,7 +155,13 @@ class CfgFunctions {
 			class aoBriefing {file = "code\functions\fn_aoBriefing.sqf";};
 			class aoCreateUXOfield {file = "code\functions\fn_aoCreateUXOfield.sqf";};
 			class aoCustomize {file = "code\functions\fn_aoCustomize.sqf";};
+			class defendAssault {file = "code\functions\fn_defendAssault.sqf";};
 			class aoDefend {file = "code\functions\fn_aoDefend.sqf";};
+			class aoDamageProtection {file = "code\functions\fn_aoDamageProtection.sqf";};
+			class aoDamageArrival {file = "code\functions\fn_aoDamageArrival.sqf";};
+			class aoDamageReleasePending {file = "code\functions\fn_aoDamageReleasePending.sqf";};
+			class aoDamageReleaseAck {file = "code\functions\fn_aoDamageReleaseAck.sqf";};
+			class aoAA {file = "code\functions\fn_aoAA.sqf";};
 			class aoEnemy {file = "code\functions\fn_aoEnemy.sqf";};
 			class aoEnemyReinforce {file = "code\functions\fn_aoEnemyReinforce.sqf";};
 			class aoEnemyReinforceVehicles {file = "code\functions\fn_aoEnemyReinforceVehicles.sqf";};
@@ -232,6 +244,7 @@ class CfgFunctions {
 			class clientEventFired {file = "code\functions\fn_clientEventFired.sqf";};
 			class clientEventFiredMan {file = "code\functions\fn_clientEventFiredMan.sqf";};
 			class clientTrackProjectile {file = "code\functions\fn_clientTrackProjectile.sqf";};
+			class clientReceiveAircraftProjectile {file = "code\functions\fn_clientReceiveAircraftProjectile.sqf";};
 			class clientEventFiredNear {file = "code\functions\fn_clientEventFiredNear.sqf";};
 			class clientEventFiredPrevent {file = "code\functions\fn_clientEventFiredPrevent.sqf";};
 			class clientEventGestureChanged {file = "code\functions\fn_clientEventGestureChanged.sqf";};
@@ -288,6 +301,17 @@ class CfgFunctions {
 			class clientHeartbeat {file = "code\functions\fn_clientHeartbeat.sqf";};
 			class clientHintPresets {file = "code\functions\fn_clientHintPresets.sqf";};
 			class clientHolster {file = "code\functions\fn_clientHolster.sqf";};
+			class clientEngineerService {file = "code\functions\fn_clientEngineerService.sqf";};
+			class engineerServiceReason {file = "code\functions\fn_engineerServiceReason.sqf";};
+			class engineerServiceOwner {file = "code\functions\fn_engineerServiceOwner.sqf";};
+			class engineerServiceServer {file = "code\functions\fn_engineerServiceServer.sqf";};
+			class engineerServiceReply {file = "code\functions\fn_engineerServiceReply.sqf";};
+			class engineerServiceResponse {file = "code\functions\fn_engineerServiceResponse.sqf";};
+			class engineerServiceWork {file = "code\functions\fn_engineerServiceWork.sqf";};
+			class clientEngineerRefuel {file = "code\functions\fn_clientEngineerRefuel.sqf";};
+			class engineerRefuelEligible {file = "code\functions\fn_engineerRefuelEligible.sqf";};
+			class clientEngineerRepair {file = "code\functions\fn_clientEngineerRepair.sqf";};
+			class engineerRepairEligible {file = "code\functions\fn_engineerRepairEligible.sqf";};
 			class clientInGameUIAction {file = "code\functions\fn_clientInGameUIAction.sqf";};
 			class clientInGameUIPrevAction {file = "code\functions\fn_clientInGameUIPrevAction.sqf";};
 			class clientInGameUINextAction {file = "code\functions\fn_clientInGameUINextAction.sqf";};
@@ -314,6 +338,7 @@ class CfgFunctions {
 			class clientInteractFOBTerminal {file = "code\functions\fn_clientInteractFOBTerminal.sqf";};
 			class clientInteractForceDismount {file = "code\functions\fn_clientInteractForceDismount.sqf";};
 			class clientInteractGetIn {file = "code\functions\fn_clientInteractGetIn.sqf";};
+			class clientInteractHaloJump {file = "code\functions\fn_clientInteractHaloJump.sqf";};
 			class clientInteractHangar {file = "code\functions\fn_clientInteractHangar.sqf";};
 			class clientInteractJoinGroup {file = "code\functions\fn_clientInteractJoinGroup.sqf";};
 			class clientInteractLaserToggle {file = "code\functions\fn_clientInteractLaserToggle.sqf";};
@@ -363,6 +388,12 @@ class CfgFunctions {
 			class clientMenu2 {file = "code\functions\fn_clientMenu2.sqf";};
 			class clientMenuActionContext {file = "code\functions\fn_clientMenuActionContext.sqf";};
 			class clientVehicleAccess {file = "code\functions\fn_clientVehicleAccess.sqf";};
+			class vehicleAccessNear {file = "code\functions\fn_vehicleAccessNear.sqf";};
+			class vehicleAccessExternalLock {file = "code\functions\fn_vehicleAccessExternalLock.sqf";};
+            class vehicleAccessBoard {file = "code\functions\fn_vehicleAccessBoard.sqf";};
+            class vehicleAccessServer {file = "code\functions\fn_vehicleAccessServer.sqf";};
+            class vehicleAccessApply {file = "code\functions\fn_vehicleAccessApply.sqf";};
+            class vehicleAccessSeats {file = "code\functions\fn_vehicleAccessSeats.sqf";};
 			class clientMenuConsole {file = "code\functions\fn_clientMenuConsole.sqf";};
 			class clientMenuContext {file = "code\functions\fn_clientMenuContext.sqf";};
 			class clientMenuDonatorFlags {file = "code\functions\fn_clientMenuDonatorFlags.sqf";};
@@ -487,6 +518,9 @@ class CfgFunctions {
 			class eventCargoUnloaded {file = "code\functions\fn_eventCargoUnloaded.sqf";}; 
 			class finishCargoChildUnload {file = "code\functions\fn_finishCargoChildUnload.sqf";};
 			class finishCargoParentUnload {file = "code\functions\fn_finishCargoParentUnload.sqf";};
+			class cargoMove {file = "code\functions\fn_cargoMove.sqf";};
+			class cargoPlaceClient {file = "code\functions\fn_cargoPlaceClient.sqf";};
+			class cargoPlacementClear {file = "code\functions\fn_cargoPlacementClear.sqf";};
 			class eventEachFrame {file = "code\functions\fn_eventEachFrame.sqf";};
 			class eventEachFrame2 {file = "code\functions\fn_eventEachFrame2.sqf";};
 			class eventEntityCreated {file = "code\functions\fn_eventEntityCreated.sqf";};
@@ -572,6 +606,7 @@ class CfgFunctions {
 			class gridSpawnPatrol {file = "code\functions\fn_gridSpawnPatrol.sqf";};
 			class gridToPos {file = "code\functions\fn_gridToPos.sqf";};
 			class groupIndicator {file = "code\functions\fn_groupIndicator.sqf";};
+			class haloJumpAvailability {file = "code\functions\fn_haloJumpAvailability.sqf";};
 			class hcCore {file = "code\functions\fn_hcCore.sqf";};
 			class hCommMenu {file = "code\functions\fn_hCommMenu.sqf";};
 			class highCommand {file = "code\functions\fn_highCommand.sqf";};
@@ -678,6 +713,7 @@ class CfgFunctions {
 			class serverRestart {file = "code\functions\fn_serverRestart.sqf";};
 			class serverSetAISkill {file = "code\functions\fn_serverSetAISkill.sqf";};
 			class serverSetEntityFeatureType {file = "code\functions\fn_serverSetEntityFeatureType.sqf";};
+			class serverTrackAircraftProjectile {file = "code\functions\fn_serverTrackAircraftProjectile.sqf";};
 			class serverValidateClientMods {file = "code\functions\fn_serverValidateClientMods.sqf";};
 			class serverSetPlayerFace {file = "code\functions\fn_serverSetPlayerFace.sqf";};
 			class serverSetTeamFeature {file = "code\functions\fn_serverSetTeamFeature.sqf";};
@@ -719,7 +755,10 @@ class CfgFunctions {
 			class taskSetCustomData {file = "code\functions\fn_taskSetCustomData.sqf";};
 			class taskSetProgress {file = "code\functions\fn_taskSetProgress.sqf";};
 			class taskSetSingleWaypoint {file = "code\functions\fn_taskSetSingleWaypoint.sqf";};
-			class taskSetTimer {file = "code\functions\fn_taskSetTimer.sqf";};
+			class taskSyncRequest {file = "code\functions\fn_taskSyncRequest.sqf";};
+            class taskSyncServer {file = "code\functions\fn_taskSyncServer.sqf";};
+            class taskSyncClient {file = "code\functions\fn_taskSyncClient.sqf";};
+            class taskSetTimer {file = "code\functions\fn_taskSetTimer.sqf";};
 			class terrainGradAngle {file = "code\functions\fn_terrainGradAngle.sqf";};
 			class turret {file = "code\functions\fn_turret.sqf";};
 			class turretActionCancel {file = "code\functions\fn_turretActionCancel.sqf";};
@@ -739,6 +778,7 @@ class CfgFunctions {
 			class vehicleGetPassiveStealth {file = "code\functions\fn_vehicleGetPassiveStealth.sqf";};
 			class vehicleLoadouts {file = "code\functions\fn_vehicleLoadouts.sqf";};
 			class removeAircraftBombs {file = "code\functions\fn_removeAircraftBombs.sqf";};
+			class restrictPilotPylons {file = "code\functions\fn_restrictPilotPylons.sqf";};
 			class vEventControlsShifted {file = "code\functions\fn_vEventControlsShifted.sqf";};
 			class vEventRopeAttach {file = "code\functions\fn_vEventRopeAttach.sqf";};
 			class vEventRopeBreak {file = "code\functions\fn_vEventRopeBreak.sqf";};
@@ -800,16 +840,27 @@ class CfgFunctions {
             class addCuratorAddons {};
         };
         class Damage {
+            class applyCombatDamage {};
+            class damageSide {};
+            class damageActor {};
+            class damageDecision {};
+            class damageFired {};
+            class damageMissileTrack {};
+            class damageMissileMerge {};
+            class damageMissileSync {};
+            class addDamageProtection {};
+            class canControlWeapon {};
+            class canDestroyAsset {};
+            class initDamageProtection { postInit = 1; };
             file = "TGC\Functions\Damage";
             class addEmptyVehicleHandlers {};
             class addFriendlyAIHandlers {};
+            class friendlyAICasualty {};
             class addSpawnMenuVehicleHandlers {};
             class initFriendlyAIProtection { postInit = 1; };
             class isFriendlyAI {};
             class isFriendlyFire {};
             class isPlayerControlled {};
-            class isPlayerDamage {};
-            class isProtectedEmptyVehicleDamage {};
         };
         class Database {
             file = "TGC\Functions\Database";
@@ -842,6 +893,7 @@ class CfgFunctions {
         };
         class Staff {
             file = "TGC\Functions\Staff";
+            class forceRiflemanRole {};
             class forceSideMission {};
             class initStaffKeybinds { postInit = 1; };
             class isStaff {};
@@ -849,6 +901,7 @@ class CfgFunctions {
             class manageSideMissions {};
             class manageWeather {};
             class staffChannelsGUI {};
+            class staffForceRiflemanGUI {};
             class staffGUI {};
             class staffMainAOGUI {};
             class staffSideMissionGUI {};
@@ -1062,6 +1115,12 @@ class CfgSounds {
 		sound[] = {"media\audio\cbrn2.wss",1.0,1};
 		titles[] = {};		
 	};
+	class doorbuzzer
+    {
+        name = "doorbuzzer";
+        sound[] = {"media\audio\doorbuzzer.ogg", 5, 1, 150};
+        titles[] = {};
+    };
 };
 class CfgSFX
 {
@@ -4149,49 +4208,23 @@ class QS_RD_client_dialog_menu_donatorTextures {
 			text = "Uniform";
 			x = 0.38 * safezoneW + safezoneX;
 			y = 0.575 * safezoneH + safezoneY;
-			w = 0.031 * safezoneW;
+			w = 0.063 * safezoneW;
 			h = 0.028 * safezoneH;
 			sizeEx = 0.019;
 			onButtonClick = "['Uniform',(_this # 0)] call (missionNamespace getVariable 'QS_fnc_clientMenuDonatorTextures');";
 			shadow = 0;
 			colorText[] = {1,1,1,1};
 		};
-		class QS_RD_client_dialog_menu_donatorTextures_button_target_2: QS_RD_dialog_RscButton {
-			moving = 1;
-			idc = 1814;
-			text = "Vest";
-			x = 0.4125 * safezoneW + safezoneX;
-			y = 0.575 * safezoneH + safezoneY;
-			w = 0.026 * safezoneW;
-			h = 0.028 * safezoneH;
-			sizeEx = 0.019;
-			onButtonClick = "['Vest',(_this # 0)] call (missionNamespace getVariable 'QS_fnc_clientMenuDonatorTextures');";
-			shadow = 0;
-			colorText[] = {1,1,1,1};
-		};
 		class QS_RD_client_dialog_menu_donatorTextures_button_target_3: QS_RD_dialog_RscButton {
 			moving = 1;
 			idc = 1815;
-			text = "Pack";
-			x = 0.44 * safezoneW + safezoneX;
+			text = "Backpack";
+			x = 0.447 * safezoneW + safezoneX;
 			y = 0.575 * safezoneH + safezoneY;
-			w = 0.031 * safezoneW;
+			w = 0.063 * safezoneW;
 			h = 0.028 * safezoneH;
 			sizeEx = 0.019;
 			onButtonClick = "['Backpack',(_this # 0)] call (missionNamespace getVariable 'QS_fnc_clientMenuDonatorTextures');";
-			shadow = 0;
-			colorText[] = {1,1,1,1};
-		};
-		class QS_RD_client_dialog_menu_donatorTextures_button_target_4: QS_RD_dialog_RscButton {
-			moving = 1;
-			idc = 1816;
-			text = "Helmet";
-			x = 0.4725 * safezoneW + safezoneX;
-			y = 0.575 * safezoneH + safezoneY;
-			w = 0.0375 * safezoneW;
-			h = 0.028 * safezoneH;
-			sizeEx = 0.019;
-			onButtonClick = "['Helmet',(_this # 0)] call (missionNamespace getVariable 'QS_fnc_clientMenuDonatorTextures');";
 			shadow = 0;
 			colorText[] = {1,1,1,1};
 		};

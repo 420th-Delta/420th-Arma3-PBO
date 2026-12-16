@@ -77,6 +77,7 @@ if (
 							TRUE
 						];
 						_dn2 = QS_extendedContext_lockedDriver getVariable ['QS_ST_customDN',_dn];
+						if ((QS_extendedContext_lockedDriver getVariable ['QS_vehicleAccess_ownerUID','']) isNotEqualTo '') exitWith {systemChat 'Use Vehicle Access to manage this owned vehicle.';};
 						if (alive (driver QS_extendedContext_lockedDriver)) exitWith {
 							50 cutText [format ['%1 ( %2 )',localize 'STR_QS_Text_392',_dn2],'PLAIN DOWN',0.333];
 						};
@@ -209,7 +210,7 @@ if (
 						_nearUnits = allPlayers - [QS_player];
 						if ((_nearUnits inAreaArray [_cursorObject,_radius * 2,_radius * 2,0,FALSE]) isEqualTo []) then {
 							QS_player playActionNow 'PutDown';
-							deleteVehicle _cursorObject;
+							deleteVehicle (['CONTEXT',_cursorObject,'REMOVED','fn_clientMenuActionContext.sqf:213',[]] call QS_fnc_vehicleDespawnLog);
 						} else {
 							50 cutText [localize 'STR_QS_Text_399','PLAIN',0.5,TRUE];
 						};
@@ -307,7 +308,8 @@ if (
 				{(_cursorDistance < 5)} &&
 				{(unitIsUav _cursorObject)} &&
 				{(!(_cursorObject getVariable ['QS_uav_disabled',FALSE]))} &&
-				{(_cursorObject getVariable ['QS_uav_toggleEnabled',TRUE])}
+				{(_cursorObject getVariable ['QS_uav_toggleEnabled',TRUE])} &&
+            {[QS_player,_cursorObject] call TGC_fnc_canControlWeapon}
 			) ||
 			{(
 				(!isNull (objectParent QS_player)) &&
@@ -336,6 +338,7 @@ if (
 			{(unitIsUav _cursorObject)} &&
 			{(!(_cursorObject getVariable ['QS_uav_disabled',FALSE]))} &&
 			{(_cursorObject getVariable ['QS_uav_toggleEnabled',TRUE])} &&
+            {[QS_player,_cursorObject] call TGC_fnc_canControlWeapon} &&
 			{((crew _cursorObject) isNotEqualTo [])} &&
 			{(!isRemoteControlling QS_player)} &&
 			{(cameraOn isEqualTo player)} &&
@@ -355,7 +358,7 @@ if (
 					) then {
 						QS_player playActionNow 'PutDown';
 						50 cutText [localize 'STR_QS_Text_465','PLAIN DOWN',0.333];
-						[_cursorObject,FALSE,FALSE] spawn QS_fnc_remoteControl;
+						if ([QS_player,_cursorObject] call TGC_fnc_canControlWeapon) then {[_cursorObject,FALSE,FALSE] spawn QS_fnc_remoteControl;};
 					} else {
 						if (
 							(isUAVConnected _cursorObject) ||
@@ -420,7 +423,7 @@ if (
 						if (_result) then {
 							['systemChat',(format [localize 'STR_QS_Chat_095',profileName,(_cursorObject getVariable ['QS_ST_customDN',_dn]),(mapGridPosition _cursorObject)])] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
 							QS_player playActionNow 'PutDown';
-							_cursorObject setDamage [1,FALSE];
+							if ([player,_cursorObject] call TGC_fnc_canDestroyAsset) then {_cursorObject setDamage [1,FALSE];};
 						} else {
 							50 cutText [localize 'STR_QS_Text_128','PLAIN DOWN',0.333];
 						};

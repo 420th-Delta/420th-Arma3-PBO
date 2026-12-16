@@ -152,6 +152,11 @@ if (_type isEqualTo 'SET_SERVER') exitWith {
 	_simpleObject = [0,1] select (isSimpleObject _child);
 	_damageAllowed = [0,1] select (isDamageAllowed _child);
 	_simulationEnabled = [0,1] select (simulationEnabled _child);
+	private _moveState = _child getVariable ['QS_cargoMove_state',[]];
+	if (_moveState isNotEqualTo []) then {
+		_simulationEnabled = [0,1] select (_moveState # 1);
+		_damageAllowed = [0,1] select (_moveState # 2);
+	};
 	_boundingRadius = (0 boundingBoxReal _child) # 2;
 	_damage = damage _child;
 	private _virtualCargoIndex = _virtualCargo findIf { (_childType isEqualTo ((_x # 0) # 0)) };
@@ -179,11 +184,11 @@ if (_type isEqualTo 'SET_SERVER') exitWith {
 	if ((attachedObjects _child) isNotEqualTo []) then {
 		{
 			_x removeAllEventHandlers 'Deleted';
-			deleteVehicle _x;
+			deleteVehicle (['CONTEXT',_x,'REPLACED','fn_virtualVehicleCargo.sqf:182',[]] call QS_fnc_vehicleDespawnLog);
 		} forEach (attachedObjects _child);
 	};
 	_child removeAllEventHandlers 'Deleted';
-	deleteVehicle _child;
+	deleteVehicle (['CONTEXT',_child,'REPLACED','fn_virtualVehicleCargo.sqf:186',[]] call QS_fnc_vehicleDespawnLog);
 };
 if (_type isEqualTo 'GET_SERVER') exitWith {
 	params ['','_parent','_childType','_clientOwner','_placementPos','_placementAzi','_player',['_uid','']];

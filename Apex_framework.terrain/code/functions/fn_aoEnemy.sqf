@@ -16,10 +16,10 @@ ______________________________________________/*/
 diag_log '****************************************************';
 diag_log '***** AO ENEMY ***** fn_aoEnemy START *****';
 diag_log '****************************************************';
-params ['_pos','_isHCEnabled','_aoData'];
+params ['_pos','_isHCEnabled','_aoData',['_QS_classicDamageEpoch',-1]];
 private _terrainData = missionNamespace getVariable ['QS_classic_terrainData',[ [],[],[],[],[],[],[],[],[],[],[],[] ] ];
 private _enemiesArray = [];
-private _playerCount = count allPlayers;
+private _playerCount = missionNamespace getVariable 'QS_classic_initialPlayerCount';
 private _randomPos = missionNamespace getVariable 'QS_aoPos';
 private _aoPos = missionNamespace getVariable 'QS_aoPos';
 private _playerThreshold = round (random [15,20,25]);
@@ -144,18 +144,45 @@ private _nearForestPosition = [0,0,0];
 private _forestPositionIndex = -1;
 private _patrolGroup = grpNull;
 private _bestPlaces = [];
-_registeredPositions = missionNamespace getVariable ['QS_registeredPositions',[]];
-for '_x' from 0 to (_grpCount - 1) step 1 do {
-	if ((random 1) > 0.5) then {
-		_bestPlaces = [];
-	} else {
-		_bestPlaces = [_centerPos,_aoSize,(selectRandomWeighted _placeTypes),15,3];
+// Prepared AA groups consume reserved footprints before ordinary patrols.
+private _aaState = missionNamespace getVariable ['QS_classic_aaGroups',[-1,[]]];
+private _aaGroups = _aaState # 1;
+if ((_aaState # 0) isNotEqualTo _QS_classicDamageEpoch ||
+	{((missionNamespace getVariable ['QS_classicDamage_context',[-1,FALSE]]) # 0) isNotEqualTo _QS_classicDamageEpoch} ||
+	{!((missionNamespace getVariable ['QS_classicDamage_context',[-1,FALSE]]) # 1)} ||
+	{missionNamespace getVariable ['QS_aoCycleVar',FALSE]} ||
+	{missionNamespace getVariable ['QS_aoSuspended',FALSE]}) exitWith {
+	diag_log '[ClassicAA] Missing current prepared allocation; cycling AO';
+	['CANCEL',_QS_classicDamageEpoch] call QS_fnc_aoAA;
+	if (((missionNamespace getVariable ['QS_classicDamage_context',[-1]]) # 0) isEqualTo _QS_classicDamageEpoch) then {
+		missionNamespace setVariable ['QS_aoCycleVar',TRUE,FALSE];
 	};
-	_randomPos = ['RADIUS',_centerPos,([_aoSize,_aoSize * 0.85] select ((random 1) > 0.5)),'LAND',[1.5,-1,0.5,3,0,FALSE,objNull],TRUE,_bestPlaces,[],FALSE] call (missionNamespace getVariable 'QS_fnc_findRandomPos');
-	if ((_randomPos distance2D _centerPos) < (_aoSize * 1.5)) then {
-		_patrolGroup = [_randomPos,(random 360),EAST,(selectRandomWeighted _infTypes),FALSE,grpNull,TRUE,TRUE,{
-			params ['_point']; (_point distance2D _centerPos) < (_aoSize * 1.5) && {['BLACKLIST',_point] call QS_fnc_findRandomPos}
-		}] call (missionNamespace getVariable 'QS_fnc_spawnGroup');
+};
+missionNamespace setVariable ['QS_classic_aaGroups',[-1,[]],FALSE];
+// Transfer cleanup ownership before configuring patrols or spawning other units.
+{(missionNamespace getVariable 'QS_classic_AI_enemy_0') append units _x;} forEach _aaGroups;
+private _aaGroupCount = count _aaGroups;
+private _patrolType = '';
+_registeredPositions = missionNamespace getVariable ['QS_registeredPositions',[]];
+for '_patrolIndex' from 0 to (_aaGroupCount + _grpCount - 1) step 1 do {
+	_patrolGroup = grpNull;
+	if (_patrolIndex < _aaGroupCount) then {
+		_patrolGroup = _aaGroups # _patrolIndex;
+		_randomPos = getPosATL (leader _patrolGroup);
+		{_x enableSimulationGlobal TRUE;} forEach units _patrolGroup;
+		_patrolType = 'oia_infteam_aa';
+	} else {
+		_patrolType = selectRandomWeighted _infTypes;
+		_bestPlaces = [];
+		if ((random 1) <= 0.5) then {_bestPlaces = [_centerPos,_aoSize,(selectRandomWeighted _placeTypes),15,3];};
+		_randomPos = ['RADIUS',_centerPos,([_aoSize,_aoSize * 0.85] select ((random 1) > 0.5)),'LAND',[1.5,-1,0.5,3,0,FALSE,objNull],TRUE,_bestPlaces,[],FALSE] call QS_fnc_findRandomPos;
+		if (_randomPos isNotEqualTo [] && {(_randomPos distance2D _centerPos) < (_aoSize * 1.5)}) then {
+			_patrolGroup = [_randomPos,random 360,EAST,_patrolType,FALSE,grpNull,TRUE,TRUE,{
+				params ['_point']; (_point distance2D _centerPos) < (_aoSize * 1.5) && {['BLACKLIST',_point] call QS_fnc_findRandomPos}
+			}] call QS_fnc_spawnGroup;
+		};
+	};
+	if (!isNull _patrolGroup && {units _patrolGroup isNotEqualTo []}) then {
 // Added Code
 		// AO_PATROL_ADMISSION_BEGIN
 		call {
@@ -166,7 +193,7 @@ for '_x' from 0 to (_grpCount - 1) step 1 do {
 		{
 			[_x] call (missionNamespace getVariable 'QS_fnc_setCollectible');
 			_x setVehiclePosition [(getPosWorld _x), [], 0, 'CAN_COLLIDE'];
-			_enemiesArray pushBack _x;
+			if (_patrolIndex >= _aaGroupCount) then {_enemiesArray pushBack _x;};
 		} forEach (units _patrolGroup);
 		_patrolRoute = (_patrolGroup getVariable 'QS_AI_GRP_TASK') # 1;
 		if (_registeredPositions isNotEqualTo []) then {
@@ -213,7 +240,7 @@ for '_x' from 0 to (_grpCount - 1) step 1 do {
 		// AO_PATROL_ADMISSION_END
 // End Updated Code
 	} else {
-		diag_log format ['***** AO ENEMY * INFANTRY PATROL INVALID POSITION * %1 *****',_randomPos];
+		diag_log format ['***** AO ENEMY * INFANTRY PATROL SPAWN FAILED * %1 * %2 *****',_patrolType,_randomPos];
 	};
 };
 
@@ -289,7 +316,7 @@ if ((random 1) > _staticChance) then {
 		{
 			params ['_tower'];
 			{
-				deleteVehicle _x;
+				deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_aoEnemy.sqf:292',[]] call QS_fnc_vehicleDespawnLog);
 			} forEach (_tower getVariable ['QS_entity_assocEntities',[]]);
 		}
 	];
@@ -298,7 +325,7 @@ if ((random 1) > _staticChance) then {
 		{
 			params ['_tower'];
 			{
-				deleteVehicle _x;
+				deleteVehicle (['CONTEXT',_x,'MISSION_CLEANUP','fn_aoEnemy.sqf:301',[]] call QS_fnc_vehicleDespawnLog);
 			} forEach (_tower getVariable ['QS_entity_assocEntities',[]]);
 		}
 	];
@@ -317,7 +344,9 @@ if ((random 1) > _staticChance) then {
 		private _perfSpawn = ['aoEnemy.createVehicle',1] call QS_fnc_perfBegin;
 		_object = createVehicle [QS_core_vehicles_map getOrDefault [toLowerANSI (_x # 0),(_x # 0)],[0,0,0]];
 		[_perfSpawn,([0,1] select (!isNull _object)),[typeOf _object,netId _object]] call QS_fnc_perfEnd;
-		_object allowDamage FALSE;
+		// Wall pieces stay protected; tower weapons follow the AO damage gate.
+		_object allowDamage (_object isKindOf 'StaticWeapon');
+		['REGISTER',[_object],_QS_classicDamageEpoch] call QS_fnc_aoDamageProtection;
 		_attachPos = _x # 1;
 		_attachPos set [2,(_attachPos # 2) - _offset];
 		[1,_object,[_tower,_attachPos]] call QS_fnc_eventAttach;
@@ -335,6 +364,7 @@ if ((random 1) > _staticChance) then {
 			};
 			private _perfCrew = ['aoEnemy.createVehicleCrew',1,[typeOf _object,netId _object]] call QS_fnc_perfBegin;
 			_grp = createVehicleCrew _object;
+			['REGISTER',units _grp,_QS_classicDamageEpoch] call QS_fnc_aoDamageProtection;
 			[_perfCrew,count (crew _object)] call QS_fnc_perfEnd;
 			(units _grp) joinSilent _towerGrp;
 			(gunner _object) setVariable ['QS_AI_UNIT_isMG',TRUE,QS_system_AI_owners];
@@ -535,6 +565,7 @@ for '_x' from 0 to (_vehCount - 1) step 1 do {
 	_AOveh = createVehicle [QS_core_vehicles_map getOrDefault [toLowerANSI _AOvehType,_AOvehType],(_randomPos vectorAdd [0,0,0.25]),[],0,'NONE'];
 	[_perfSpawn,([0,1] select (!isNull _AOveh)),[typeOf _AOveh,netId _AOveh]] call QS_fnc_perfEnd;
 	_AOveh allowDamage FALSE;
+	['REGISTER',[_AOveh],_QS_classicDamageEpoch] call QS_fnc_aoDamageProtection;
 	_AOveh limitSpeed (random [30,40,50]);
 	(missionNamespace getVariable 'QS_AI_vehicles') pushBack _AOveh;
 	clearMagazineCargoGlobal _AOveh;
@@ -549,7 +580,11 @@ for '_x' from 0 to (_vehCount - 1) step 1 do {
 	if (random 1 >= 0.25) then {_AOveh allowCrewInImmobile [TRUE,TRUE];};
 	/*/_AOveh forceFollowRoad TRUE;/*/
 	_AOveh setConvoySeparation 50;
-	[_AOveh] spawn {sleep 2.5; (_this # 0) allowDamage TRUE;};
+	[_AOveh,_QS_classicDamageEpoch] spawn {
+		params ['_vehicle','_epoch'];
+		sleep 2.5;
+		['ALLOW',_vehicle,_epoch] call QS_fnc_aoDamageProtection;
+	};
 	_AOveh setVectorUp (surfaceNormal _randomPos);
 	if (_playerCount < 30) then {
 		[_AOveh] call (missionNamespace getVariable 'QS_fnc_downgradeVehicleWeapons');
@@ -561,6 +596,7 @@ for '_x' from 0 to (_vehCount - 1) step 1 do {
 	_AOveh addEventHandler ['Killed',(missionNamespace getVariable 'QS_fnc_vKilled2')];
 	private _perfCrew = ['aoEnemy.createVehicleCrewAndJoin',1,[typeOf _AOveh,netId _AOveh]] call QS_fnc_perfBegin;
 	(units (createVehicleCrew _AOveh)) joinSilent _AOvehGroup;
+	['REGISTER',crew _AOveh,_QS_classicDamageEpoch] call QS_fnc_aoDamageProtection;
 	[_perfCrew,count (crew _AOveh)] call QS_fnc_perfEnd;
 	_AOvehGroup addVehicle _AOveh;
 	[_AOvehGroup,_randomPos,_aoSize,_roadPositionsValid,TRUE] call (missionNamespace getVariable 'QS_fnc_taskPatrolVehicle');

@@ -12,7 +12,7 @@ Description:
 
 	Container setup
 	
-	private _deployParams = _cursorObject getVariable ['QS_logistics_deployParams',[30,30,30,30,100,30,500]];
+	private _deployParams = _cursorObject getVariable ['QS_logistics_deployParams',[30,60,30,60,100,30,500]];
 	_deployParams params [
 		'_deploySafeRadius',
 		'_deployCooldown',
@@ -61,7 +61,7 @@ if (_entity isKindOf 'Land_Cargo10_blue_F') exitWith {
 		_entity setVariable _x;
 	} forEach [
 		['QS_importance',1,FALSE],
-		['QS_logistics_deployParams',[5,300,5,300,-1,5,300],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,5,300],TRUE],
 		['QS_deploy_preset',6,TRUE],
 		['QS_logistics_deployable',TRUE,TRUE],
 		['QS_ST_customDN',(getText (configFile >> 'CfgVehicles' >> _class >> 'displayName')),TRUE],
@@ -80,7 +80,7 @@ if (_entity isKindOf 'Land_Cargo10_cyan_F') exitWith {
 		_entity setVariable _x;
 	} forEach [
 		['QS_importance',1,FALSE],
-		['QS_logistics_deployParams',[5,300,5,300,-1,5,300],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,5,300],TRUE],
 		['QS_deploy_preset',7,TRUE],
 		['QS_logistics_deployable',TRUE,TRUE],
 		['QS_ST_customDN',(getText (configFile >> 'CfgVehicles' >> _class >> 'displayName')),TRUE],
@@ -99,7 +99,7 @@ if (_entity isKindOf 'Land_Cargo10_light_blue_F') exitWith {
 	} forEach [
 		//['QS_logistics_deployable',TRUE,TRUE],
 		['QS_importance',1,FALSE],
-		['QS_logistics_deployParams',[5,300,5,300,-1,5,300],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,5,300],TRUE],
 		['QS_deploy_preset',8,TRUE]
 	];
 };
@@ -138,7 +138,7 @@ if (_entity isKindOf 'Land_Cargo10_grey_F') exitWith {
 		['QS_importance',4,FALSE],
 		['QS_deploy_type','FORT',TRUE],
 		['QS_logistics_unloadDistance',50,TRUE],
-		['QS_logistics_deployParams',[5,900,5,3600,-1,300,1000],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,300,1000],TRUE],
 		['QS_logistics_unloadReqDep',TRUE,TRUE],
 		['QS_deploy_preset',12,TRUE],
 		['QS_logistics_deployable',TRUE,TRUE],
@@ -159,7 +159,7 @@ if (_entity isKindOf 'Land_Cargo10_military_green_F') exitWith {
 		['QS_importance',3,FALSE],
 		['QS_deploy_type','FORT',TRUE],
 		['QS_logistics_unloadDistance',25,TRUE],
-		['QS_logistics_deployParams',[5,600,5,1800,-1,300,750],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,300,750],TRUE],
 		['QS_logistics_unloadReqDep',TRUE,TRUE],
 		['QS_deploy_preset',13,TRUE],
 		['QS_logistics_deployable',TRUE,TRUE],
@@ -180,7 +180,7 @@ if (_entity isKindOf 'Land_Cargo10_light_green_F') exitWith {
 		['QS_importance',2,FALSE],
 		['QS_deploy_type','FORT',TRUE],
 		['QS_logistics_unloadDistance',25,TRUE],
-		['QS_logistics_deployParams',[5,300,5,900,-1,300,300],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,300,300],TRUE],
 		['QS_logistics_unloadReqDep',TRUE,TRUE],
 		['QS_deploy_preset',14,TRUE],
 		['QS_logistics_deployable',TRUE,TRUE],
@@ -201,7 +201,7 @@ if (_entity isKindOf 'Land_Cargo10_sand_F') exitWith {
 		['QS_importance',1,FALSE],
 		['QS_deploy_type','FORT',TRUE],
 		['QS_logistics_unloadDistance',25,TRUE],
-		['QS_logistics_deployParams',[5,60,5,900,-1,100,300],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,100,300],TRUE],
 		['QS_logistics_deployNearWater',TRUE,TRUE],
 		['QS_deploy_preset',15,TRUE],
 		['QS_logistics_deployable',TRUE,TRUE],
@@ -223,7 +223,7 @@ if (_entity isKindOf 'Land_Cargo10_white_F') exitWith {
 		['QS_importance',3,FALSE],
 		['QS_deploy_type','FORT',TRUE],
 		['QS_respawn_object',TRUE,TRUE],
-		['QS_logistics_deployParams',[5,300,5,900,-1,25,500],TRUE],
+		['QS_logistics_deployParams',[5,60,5,60,-1,25,500],TRUE],
 		['QS_logistics_unloadReqDep',TRUE,TRUE],
 		['QS_deploy_preset',16,TRUE],
 		['QS_ST_customDN',localize 'STR_QS_Text_447',TRUE],

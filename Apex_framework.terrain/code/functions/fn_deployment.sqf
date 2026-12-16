@@ -382,4 +382,34 @@ if (_mode isEqualTo 'PRESET') exitWith {
 		];
 		['ADD',_data] call QS_fnc_deployment;
 	};
+	if (_preset isEqualTo 7) then {
+		// Side Mission Base
+		_data = [
+			98,
+			'ID_SIDE_MISSION_BASE',
+			{TRUE},
+			{localize 'STR_QS_Menu_235'},
+			'MARKER',
+			'marker_sideBase',
+			0,
+			[],
+			[WEST],
+			{
+				QS_player setDir (markerDir _deploymentLocationData);
+				QS_player setPosASL (AGLToASL (markerPos [_deploymentLocationData,TRUE]));
+			},
+			{TRUE},
+			{
+				private _map = (findDisplay 12) displayCtrl 51;
+				_map ctrlMapAnimAdd [0.25,0.8,markerPos _deploymentLocationData];
+				ctrlMapAnimCommit _map;
+			},
+			{TRUE},
+			{TRUE},
+			'',
+			{TRUE},
+			{-1}
+		];
+		['ADD',_data] call QS_fnc_deployment;
+	};
 };

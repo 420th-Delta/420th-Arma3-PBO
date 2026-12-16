@@ -57,12 +57,11 @@ private [
 	'_QS_action_crate_array','_QS_interaction_customizeCrate','_nearInvSite','_QS_module_fuelConsumption_factor_3',
 	'_checkworldtime','_QS_action_names','_QS_cameraOn','_QS_clientRankManager','_QS_clientRankManager_delay',
 	'_QS_module_gearManager_defaultRifle','_QS_radioChannels','_QS_module_radioChannelManager','_QS_module_radioChannelManager_delay','_QS_module_radioChannelManager_checkDelay',
-	'_QS_module_radioChannelManager_nearPrimary','_QS_module_radioChannelManager_nearSecondary','_QS_module_radioChannelManager_nearPrimaryRadius','_QS_module_radioChannelManager_nearSecondaryRadius',
 	'_QS_module_radioChannelManager_primaryChannel','_QS_module_radioChannelManager_secondaryChannel','_QS_module_radioChannelManager_commandChannel',
 	'_QS_module_radioChannelManager_aircraftChannel','_QS_module_radioChannelManager_checkState','_QS_terminalVelocity','_d49','_QS_buttonCtrl',
 	'_QS_module_49Opened','_defaultUniform','_QS_worldName','_QS_worldSize','_QS_pilotBabysitter','_QS_maxTimeOnGround','_QS_warningTimeOnGround','_QS_currentTimeOnGround',
 	'_QS_secondsCounter','_QS_productVersion','_QS_productVersionSync','_QS_action_pushVehicle','_QS_action_pushVehicle_text','_QS_action_pushVehicle_array',
-	'_QS_interaction_pushVehicle','_QS_afkTimer','_QS_afkTimer_playerThreshold','_QS_posWorldPlayer','_QS_action_createBoat','_QS_action_createBoat_text','_QS_action_createBoat_array','_QS_interaction_createBoat',
+	'_QS_interaction_pushVehicle','_QS_afkTimer','_QS_posWorldPlayer','_QS_action_createBoat','_QS_action_createBoat_text','_QS_action_createBoat_array','_QS_interaction_createBoat',
 	'_QS_clientDynamicGroups','_QS_clientDynamicGroups_delay','_QS_clientDynamicGroups_checkDelay','_QS_playerGroup','_QS_clientDynamicGroups_testGrp','_QS_module_swayManager','_QS_module_swayManager_delay',
 	'_QS_module_swayManager_checkDelay','_QS_module_swayManager_secWepSwayCoef','_QS_action_sit','_QS_action_sit_text','_QS_action_sit_array','_QS_interaction_sit',
 	'_QS_action_sit_chairTypes','_QS_clientOwner','_QS_module_taskManager','_QS_module_taskManager_delay','_QS_module_taskManager_checkDelay','_QS_module_taskManager_simpleTasks','_QS_moveTime','_QS_module_taskManager_currentTask',
@@ -204,7 +203,23 @@ if (_QS_isAdmin) then {
 	];
 	missionNamespace setVariable ['QS_armedAirEnabled',TRUE,FALSE];
 };
-missionNamespace setVariable ['QS_client_heartbeat',_timeNow,FALSE];
+private _fn_refreshHeartbeat = {
+	params ['_heartbeat'];
+	isNil {
+		private _failure = missionNamespace getVariable ['QS_client_heartbeatFailure',[]];
+		missionNamespace setVariable ['QS_client_heartbeat',_heartbeat,FALSE];
+		missionNamespace setVariable ['QS_client_heartbeatFailure',[],FALSE];
+		if (_failure isNotEqualTo []) then {
+			diag_log format [
+				'QS HEARTBEAT recovered missionTime=%1 serverTime=%2 heartbeat=%3 age=%4 graceElapsed=%5 fps=%6 activeScripts=%7 sqfScripts=%8 sqsScripts=%9 fsmScripts=%10 weapon=%11 magazine=%12 inShootingRange=%13',
+				time,serverTime,_heartbeat,time - _heartbeat,diag_tickTime - (_failure # 0),diag_fps,diag_activeScripts,
+				count diag_activeSQFScripts,count diag_activeSQSScripts,count diag_activeMissionFSMs,
+				currentWeapon player,currentMagazine player,player inArea 'QS_marker_base_firing_area'
+			];
+		};
+	};
+};
+[_timeNow] call _fn_refreshHeartbeat;
 
 //===== UI FEEDBACK (screen effects on taking damage, fire damage, drowning, fatigue, etc)
 
@@ -305,7 +320,6 @@ if (_revalidate) then {
 /*/=========================== Action manager module/*/
 
 player setVariable ['QS_RD_interacting',FALSE,TRUE];
-uiNamespace setVariable ['QS_RD_canRespawnVehicle',-1];
 private _extendedContext = FALSE;
 _cursorTarget = cursorTarget;
 _cursorObject = cursorObject;
@@ -423,6 +437,10 @@ _QS_action_arsenal_text = localize 'STR_A3_Arsenal';
 _QS_action_arsenal_array = [_QS_action_arsenal_text,{_this spawn (missionNamespace getVariable 'QS_fnc_clientInteractArsenal')},[],90,TRUE,TRUE,'','TRUE',-1,FALSE,''];
 _QS_interaction_arsenal = FALSE;
 _QS_arsenal_model = ['arsenal_model_1'] call (missionNamespace getVariable 'QS_data_listOther');
+/*/===== Halo Jump/*/
+private _QS_action_haloJump = -1;
+private _QS_haloJump_terminal = objNull;
+private _QS_haloJump_player = objNull;
 /*/===== Arsenal (AI)/*/
 private _QS_interaction_arsenalAI = FALSE;
 private _QS_action_arsenalAI_array = [_QS_action_arsenal_text,{_this spawn (missionNamespace getVariable 'QS_fnc_clientInteractArsenal')},[],90,TRUE,TRUE,'','TRUE',-1,FALSE,''];
@@ -923,18 +941,11 @@ _QS_maxTimeOnGround = 360;
 _QS_warningTimeOnGround = 180;
 _QS_currentTimeOnGround = 0;
 _QS_secondsCounter = time + 1;
-_QS_afkTimer = 900;
-if (_iAmPilot) then {
-	_QS_afkTimer = 600;
-};
-
-// Different AFK timer value for fighter pilot
-if (_QS_player getUnitTrait 'QS_trait_fighterPilot') then {
-	_QS_afkTimer = 360;
-};
-
+_QS_afkTimer = 1800;
+private _afkRoleState = [];
+private _pilotAfkTimeout = 0;
+private _pilotAfkRetryAt = 0;
 _kicked = FALSE;
-_QS_afkTimer_playerThreshold = 20;
 _QS_afkTimer_playerPos = _QS_posWorldPlayer;
 private _crvs = ['crv'] call (missionNamespace getVariable 'QS_data_listVehicles');
 private _craterDecals = ['crater_decals_1'] call QS_data_listOther;
@@ -1008,11 +1019,7 @@ _QS_module_radioChannelManager = TRUE;
 _QS_module_radioChannelManager_delay = 3;
 _QS_module_radioChannelManager_checkDelay = _timeNow + _QS_module_radioChannelManager_delay;
 _QS_module_radioChannelManager_primaryChannel = 3;
-_QS_module_radioChannelManager_nearPrimary = FALSE;
-_QS_module_radioChannelManager_nearPrimaryRadius = 2000;
 _QS_module_radioChannelManager_secondaryChannel = 4;
-_QS_module_radioChannelManager_nearSecondary = FALSE;
-_QS_module_radioChannelManager_nearSecondaryRadius = 1000;
 _QS_module_radioChannelManager_commandChannel = -1;
 _QS_module_radioChannelManager_aircraftChannel = 2;
 _QS_module_radioChannelManager_checkState = {
@@ -1718,16 +1725,42 @@ _fn_getObjectVolume = missionNamespace getVariable 'QS_fnc_getObjectVolume';
 _fn_eventAttach = missionNamespace getVariable 'QS_fnc_eventAttach';
 
 /*/================================================================================================================= LOOP/*/
+private _classicDamageReportAfter = 0;
+private _classicDamageSpectatorIDD = getNumber (configFile >> 'RscDisplayEGSpectator' >> 'idd');
 for '_z' from 0 to 1 step 0 do {
 	_QS_uiTime = diag_tickTime;
+	if (_QS_uiTime >= _classicDamageReportAfter) then {
+		_classicDamageReportAfter = _QS_uiTime + 1;
+		private _damageContext = missionNamespace getVariable ['QS_classicDamage_context',[-1,FALSE,TRUE,[]]];
+		if (_damageContext # 1 && {!(_damageContext # 2)} &&
+			{local player} && {alive player} && {!isObjectHidden player} &&
+			{isNull curatorCamera} &&
+			{_classicDamageSpectatorIDD <= 0 || {isNull (findDisplay _classicDamageSpectatorIDD)}} &&
+			{!(missionNamespace getVariable ['ace_spectator_isSet',FALSE])} &&
+			{isNull (missionNamespace getVariable ['BIS_fnc_moduleRemoteControl_unit',objNull])} &&
+			{isNull (objectParent player)} && {isTouchingGround player} &&
+			{!((getUnitFreefallInfo player) # 0)} &&
+			{(player distance2D (_damageContext # 3)) <= 2000}) then {
+			[player,_damageContext # 0] remoteExecCall ['QS_fnc_aoDamageArrival',2,FALSE];
+		};
+	};
 	_timeNow = time;
 	_cameraView = cameraView;
 	if (_QS_uiTime > _QS_miscDelay1) then {
 		_QS_miscDelay1 = _QS_uiTime + 0.5;
 		[] call QS_fnc_clientArtilleryAccess;
+		[objectParent player] call QS_fnc_restrictPilotPylons;
 		_serverTime = serverTime;
 		if (_QS_player isNotEqualTo player) then {
 			_QS_player = player;
+		};
+		_iAmPilot = _QS_player getUnitTrait 'QS_trait_pilot';
+		private _acceptedRole = localNamespace getVariable ['QS_roleAccepted',[]];
+		if (_acceptedRole isNotEqualTo _afkRoleState) then {
+			_afkRoleState = _acceptedRole;
+			_pilotAfkTimeout = ['PILOT_AFK_TIMEOUT',_afkRoleState param [5,'']] call _fn_roles;
+			_QS_afkTimer = [1800,_pilotAfkTimeout] select (_pilotAfkTimeout > 0);
+			_pilotAfkRetryAt = 0;
 		};
 		QS_player = missionNamespace getVariable ['BIS_fnc_moduleRemoteControl_unit',_QS_player];
 		_QS_posWorldPlayer = getPosWorld _QS_player;
@@ -1754,7 +1787,7 @@ for '_z' from 0 to 1 step 0 do {
 			_objectParent = objectParent _QS_player;
 		};
 		_lifeState = lifeState _QS_player;
-		missionNamespace setVariable ['QS_client_heartbeat',_timeNow,_false];
+		[_timeNow] call _fn_refreshHeartbeat;
 		if (missionNamespace getVariable ['QS_client_sendAccuracy',_false]) then {
 			missionNamespace setVariable ['QS_client_sendAccuracy',_false,_false];
 			_weaponIsSniper = (toLowerANSI (primaryWeapon _QS_player)) in _fn_dataSniperRifles;
@@ -2395,8 +2428,7 @@ for '_z' from 0 to 1 step 0 do {
 			/*/===== Action Respawn Vehicle/*/
 			
 			if (
-				_extendedContext &&
-				{_noObjectParent} &&
+				_noObjectParent &&
 				{(alive _cursorObject)} &&
 				{
 					(local _cursorObject) ||
@@ -2412,7 +2444,6 @@ for '_z' from 0 to 1 step 0 do {
 						{!(_cursorObject isKindOf 'CAManBase')}
 					}
 				} &&
-				{(_QS_uiTime > (uiNamespace getVariable ['QS_RD_canRespawnVehicle',-1]))} &&
 				{(_cursorObject getVariable ['QS_RD_vehicleRespawnable',_false])} &&
 				{(!(_cursorObject getVariable ['QS_disableRespawnAction',_false]))} &&
 				{(!(_cursorObject getVariable ['QS_logistics_wreck',_false]))} &&
@@ -2422,6 +2453,13 @@ for '_z' from 0 to 1 step 0 do {
 					{
 						(unitIsUAV _cursorObject) &&
 						{(_cursorObject getVariable ['QS_spawnMenu_spawnedBy','']) isNotEqualTo ''}
+					} ||
+					{
+						private _ownerUID = _cursorObject getVariable ['QS_vehicleAccess_ownerUID',''];
+						if (_ownerUID isEqualTo '') then {
+							_ownerUID = _cursorObject getVariable ['QS_spawnMenu_spawnedBy',''];
+						};
+						(_ownerUID isNotEqualTo '') && {_ownerUID isEqualTo (getPlayerUID _QS_player)}
 					}
 				} &&
 				{
@@ -2597,7 +2635,7 @@ for '_z' from 0 to 1 step 0 do {
 				(_noObjectParent) &&
 				{_isMissionCursorObject} &&
 				{(_cursorObjectDistance < 20)} &&
-				{(((((getModelInfo _cursorObject) # 1) in _QS_arsenal_model) && (!(simulationEnabled _cursorObject))) || {(_cursorTarget getVariable ['QS_arsenal_object',_false])})} &&
+				{(((((getModelInfo _cursorObject) # 1) in _QS_arsenal_model) && (!(simulationEnabled _cursorObject))) || {(_cursorObject getVariable ['QS_arsenal_object',_false])})} &&
 				{(((vectorMagnitude (velocity _QS_player)) * 3.6) < 1)}
 			) then {
 				if (!(_QS_interaction_arsenal)) then {
@@ -2613,6 +2651,35 @@ for '_z' from 0 to 1 step 0 do {
 				};
 			};
 			
+			/*/===== Halo Jump (marked main base objects)/*/
+			private _haloJumpTerminal = objNull;
+			if (
+				(_noObjectParent) &&
+				{_isMissionCursorObject} &&
+				{(_cursorObjectDistance < 20)} &&
+				{(_cursorObject getVariable ['QS_haloJump_terminal',FALSE])} &&
+				{(((vectorMagnitude (velocity _QS_player)) * 3.6) < 1)} &&
+				{(['GET',_cursorObject,((missionNamespace getVariable ['QS_system_zones',[]]) select {(_x # 0) isEqualTo 'BASE_HIGHSEC_0'})] call _fn_zoneManager) isNotEqualTo []}
+			) then {
+				_haloJumpTerminal = _cursorObject;
+			};
+			if ((_haloJumpTerminal isNotEqualTo _QS_haloJump_terminal) || {_QS_haloJump_player isNotEqualTo player}) then {
+				if (_QS_action_haloJump isNotEqualTo -1) then {
+					_QS_haloJump_player removeAction _QS_action_haloJump;
+					_QS_action_haloJump = -1;
+				};
+				_QS_haloJump_terminal = _haloJumpTerminal;
+				_QS_haloJump_player = player;
+				if (!isNull _haloJumpTerminal) then {
+					// Availability is checked on selection so the action remains visible when blocked.
+					_QS_action_haloJump = player addAction [
+						'Halo Jump',
+						{_this call (missionNamespace getVariable 'QS_fnc_clientInteractHaloJump')},
+						_haloJumpTerminal,87,TRUE,TRUE,'','TRUE',-1,FALSE,''
+					];
+				};
+			};
+
 			/*/===== Arsenal (AI)/*/
 			if (
 				(_noObjectParent) &&
@@ -3151,7 +3218,24 @@ for '_z' from 0 to 1 step 0 do {
 				};
 			};
 			
-			/*/===== Action Create Boat/*/
+			/*/===== Engineer repair (also available below vanilla repair thresholds) /*/
+            if ((localNamespace getVariable ['QS_engineerRepair_actionUnit',objNull]) isNotEqualTo _QS_player) then {
+                localNamespace setVariable ['QS_engineerRepair_actionUnit',_QS_player];
+                _QS_player addAction ['Repair vehicle',{
+                    [cursorObject] spawn QS_fnc_clientEngineerRepair;
+                },nil,24,FALSE,TRUE,'',
+                    '! (missionNamespace getVariable ["QS_repairing_vehicle",FALSE]) && {[QS_player,cursorObject] call QS_fnc_engineerRepairEligible} && {damage cursorObject > 0 || {(((getAllHitPointsDamage cursorObject) param [2,[]]) findIf {_x > 0}) != -1} || {waterDamaged cursorObject}}'];
+            };
+            /*/===== Engineer refueling /*/
+            if ((localNamespace getVariable ['QS_engineerRefuel_actionUnit',objNull]) isNotEqualTo _QS_player) then {
+                localNamespace setVariable ['QS_engineerRefuel_actionUnit',_QS_player];
+                _QS_player addAction ['Refuel',{
+                    private _vehicle = cursorObject;
+                    [_vehicle] spawn QS_fnc_clientEngineerRefuel;
+                },nil,23,FALSE,TRUE,'',
+                    '!(missionNamespace getVariable ["QS_repairing_vehicle",FALSE]) && {[QS_player,cursorObject] call QS_fnc_engineerRefuelEligible} && {fuel cursorObject < 1}'];
+            };
+            /*/===== Action Create Boat/*/
 			
 			if (
 				(_noObjectParent) &&
@@ -4971,36 +5055,48 @@ for '_z' from 0 to 1 step 0 do {
 							};
 						};
 					};
-					if ((_QS_uiTime - _QS_afkTimer) >= (uiNamespace getVariable ['QS_client_afkTimeout',-1])) then {
-						if (!(_QS_isAdmin)) then {
-							if (!(_kicked)) then {
-								_kicked = _true;
-								with uiNamespace do {
-									0 spawn {
-										[
-											localize 'STR_QS_Menu_115',
-											localize 'STR_QS_Menu_109',
-											TRUE, 
-											FALSE, 
-											(findDisplay 46), 
-											FALSE, 
-											FALSE 
-										] call (missionNamespace getVariable 'BIS_fnc_GUImessage');
-									};
-								};
-								[33,_QS_clientOwner,_profileName] remoteExec ['QS_fnc_remoteExec',2,_false];
-							};
-						};
-					} else {
-						if (
-							(_QS_posWorldPlayer isNotEqualTo _QS_afkTimer_playerPos) ||
-							{((_QS_cameraPosition2D distance2D [(positionCameraToWorld [0,0,0]) # 0,(positionCameraToWorld [0,0,0]) # 2]) > 1)} ||
-							{(!isNull curatorCamera)}
-						) then {
-							uiNamespace setVariable ['QS_client_afkTimeout',diag_tickTime];
-							_QS_afkTimer_playerPos = _QS_posWorldPlayer;
+				};
+			};
+		};
+
+		// AFK timeouts apply at every player count.
+		if (_QS_pilotBabysitter) then {
+			if ((_QS_uiTime - _QS_afkTimer) >= (uiNamespace getVariable ['QS_client_afkTimeout',-1])) then {
+				if (!(_QS_isAdmin)) then {
+					if (_afkRoleState isNotEqualTo (localNamespace getVariable ['QS_roleAccepted',[]])) exitWith {};
+					if (_pilotAfkTimeout > 0) exitWith {
+						if ((_QS_uiTime >= _pilotAfkRetryAt) && {(_afkRoleState # 0) isEqualTo player} && {alive player}) then {
+							// Retry a lost request only while the same assignment is still idle.
+							_pilotAfkRetryAt = _QS_uiTime + 10;
+							[33,_QS_clientOwner,_profileName,_afkRoleState] remoteExecCall ['QS_fnc_remoteExec',2,_false];
 						};
 					};
+					if (!(_kicked)) then {
+						_kicked = _true;
+						with uiNamespace do {
+							0 spawn {
+								[
+									localize 'STR_QS_Menu_115',
+									localize 'STR_QS_Menu_109',
+									TRUE,
+									FALSE,
+									(findDisplay 46),
+									FALSE,
+									FALSE
+								] call (missionNamespace getVariable 'BIS_fnc_GUImessage');
+							};
+						};
+						[33,_QS_clientOwner,_profileName] remoteExec ['QS_fnc_remoteExec',2,_false];
+					};
+				};
+			} else {
+				if (
+					(_QS_posWorldPlayer isNotEqualTo _QS_afkTimer_playerPos) ||
+					{((_QS_cameraPosition2D distance2D [(positionCameraToWorld [0,0,0]) # 0,(positionCameraToWorld [0,0,0]) # 2]) > 1)} ||
+					{(!isNull curatorCamera)}
+				) then {
+					uiNamespace setVariable ['QS_client_afkTimeout',diag_tickTime];
+					_QS_afkTimer_playerPos = _QS_posWorldPlayer;
 				};
 			};
 		};
@@ -5196,40 +5292,13 @@ for '_z' from 0 to 1 step 0 do {
 	if (_QS_module_radioChannelManager) then {
 		if (_timeNow > _QS_module_radioChannelManager_checkDelay) then {
 			if (isNull (uiNamespace getVariable ['QS_client_dialog_menu_roles',displayNull])) then {
-				if ((missionNamespace getVariable 'QS_client_radioChannels_dynamic') # 0) then {
-					if (!(_QS_module_radioChannelManager_nearPrimary)) then {
-						if (((_QS_player distance2D (markerPos 'QS_marker_aoMarker')) < _QS_module_radioChannelManager_nearPrimaryRadius) || {((_QS_player distance2D (missionNamespace getVariable 'QS_evacPosition_1')) < _QS_module_radioChannelManager_nearPrimaryRadius)}) then {
-							_QS_module_radioChannelManager_nearPrimary = _true;
-							[1,_QS_module_radioChannelManager_primaryChannel] call _fn_clientRadio;
-						};
-					} else {
-						if (((_QS_player distance2D (markerPos 'QS_marker_aoMarker')) > _QS_module_radioChannelManager_nearPrimaryRadius) && ((_QS_player distance2D (missionNamespace getVariable 'QS_evacPosition_1')) > _QS_module_radioChannelManager_nearPrimaryRadius)) then {
-							_QS_module_radioChannelManager_nearPrimary = _false;
-							[0,_QS_module_radioChannelManager_primaryChannel] call _fn_clientRadio;
-						};
+				private _missionChannels = missionNamespace getVariable 'QS_client_radioChannels_dynamic';
+				{
+					private _enabled = _missionChannels # _forEachIndex;
+					if (_enabled isNotEqualTo (_x in (missionNamespace getVariable 'QS_client_radioChannels'))) then {
+						[([0,1] select _enabled),_x] call _fn_clientRadio;
 					};
-				} else {
-					if (_QS_module_radioChannelManager_primaryChannel in (missionNamespace getVariable 'QS_client_radioChannels')) then {
-						[0,_QS_module_radioChannelManager_primaryChannel] call _fn_clientRadio;
-					};
-				};
-				if ((missionNamespace getVariable 'QS_client_radioChannels_dynamic') # 1) then {
-					if (!(_QS_module_radioChannelManager_nearSecondary)) then {
-						if (((_QS_player distance2D (markerPos 'QS_marker_sideMarker')) < _QS_module_radioChannelManager_nearSecondaryRadius) || {((_QS_player distance2D (missionNamespace getVariable 'QS_evacPosition_2')) < _QS_module_radioChannelManager_nearSecondaryRadius)}) then {
-							_QS_module_radioChannelManager_nearSecondary = _true;
-							[1,_QS_module_radioChannelManager_secondaryChannel] call _fn_clientRadio;
-						};
-					} else {
-						if (((_QS_player distance2D (markerPos 'QS_marker_sideMarker')) > _QS_module_radioChannelManager_nearSecondaryRadius) && ((_QS_player distance2D (missionNamespace getVariable 'QS_evacPosition_2')) > _QS_module_radioChannelManager_nearSecondaryRadius)) then {
-							_QS_module_radioChannelManager_nearSecondary = _false;
-							[0,_QS_module_radioChannelManager_secondaryChannel] call _fn_clientRadio;
-						};
-					};
-				} else {
-					if (_QS_module_radioChannelManager_secondaryChannel in (missionNamespace getVariable 'QS_client_radioChannels')) then {
-						[0,_QS_module_radioChannelManager_secondaryChannel] call _fn_clientRadio;
-					};
-				};
+				} forEach [_QS_module_radioChannelManager_primaryChannel,_QS_module_radioChannelManager_secondaryChannel];
 				/*/AIRCRAFT/*/
 				if ((['QS_trait_pilot','uavhacker','QS_trait_HQ','QS_trait_fighterPilot','QS_trait_CAS','QS_trait_JTAC'] findIf { _QS_player getUnitTrait _x }) isEqualTo -1) then {
 					if ((missionProfileNamespace getVariable ['QS_client_radioChannel_aircraft',TRUE]) && {[_atcMarkerPos,_tocMarkerPos] call _QS_module_radioChannelManager_checkState}) then {
@@ -5356,6 +5425,8 @@ for '_z' from 0 to 1 step 0 do {
 					};
 				} count _QS_module_taskManager_simpleTasks;
 			};
+			[localNamespace getVariable ['QS_taskSync_snapshot',[]]] call QS_fnc_taskSyncClient;
+			['REQUEST'] remoteExecCall ['QS_fnc_taskSyncRequest',2];
 			_QS_module_taskManager_checkDelay = _timeNow + _QS_module_taskManager_delay;
 		};
 	};
@@ -6364,9 +6435,16 @@ for '_z' from 0 to 1 step 0 do {
 		};
 	};
 	if (_QS_module_roleAssignment) then {
+		['CLIENT_REPAIR'] call _fn_roles;
 		if (_QS_uiTime > _QS_module_roleAssignment_updateDelay) then {
 			{
-				if (_x getVariable ['QS_unit_role_netUpdate',_false]) then {
+				private _state = _x getVariable ['QS_roleState',[]];
+                private _accepted = localNamespace getVariable ['QS_roleAccepted',[]];
+                if (_x isEqualTo player && {_accepted isNotEqualTo []} && {(_accepted # 0) isEqualTo player} && {_state isEqualTo [] || {(_accepted # 3) > (_state # 3)}}) then {_state = _accepted;};
+                private _revision = if (_state isEqualTo []) then {-1} else {_state # 3};
+                if ((_x getVariable ['QS_roleUIRevision',-2]) isNotEqualTo _revision || {_x getVariable ['QS_unit_role_netUpdate',_false]}) then {
+                    if (_state isNotEqualTo []) then {_x setVariable ['QS_unit_role',_state # 5,FALSE];};
+                    _x setVariable ['QS_roleUIRevision',_revision];
 					['UPDATE_UI',_x] call _fn_roles;
 				};
 			} forEach _allPlayers;
@@ -6376,7 +6454,7 @@ for '_z' from 0 to 1 step 0 do {
 			_QS_side = _QS_player getVariable ['QS_unit_side',_west];
 			_enemysides = _QS_side call _fn_enemySides;
 			_QS_player setVariable ['QS_unit_enemySides',_enemysides,_false];
-			setPlayerRespawnTime ([15,5] select (_QS_side isEqualTo _west));
+			setPlayerRespawnTime ([3,3] select (_QS_side isEqualTo _west));
 		};
 		if (_playerRole isNotEqualTo (_QS_player getVariable ['QS_unit_role','rifleman'])) then {
 			['UPDATE_UI',_QS_player] call _fn_roles;
@@ -6384,7 +6462,6 @@ for '_z' from 0 to 1 step 0 do {
 			_roleDisplayName = _QS_player getVariable ['QS_unit_role_displayName','Rifleman'];
 			_roleDisplayNameL = toLower _roleDisplayName;
 			if (_QS_player getUnitTrait 'QS_trait_pilot') then {
-				_iAmPilot = _true;
 				_pilotAtBase = _true;
 				_difficultyEnabledRTD = difficultyEnabledRTD;
 				_QS_player setVariable ['QS_PP_difficultyEnabledRTD',[_difficultyEnabledRTD,time],_true];
