@@ -2082,7 +2082,6 @@ for '_x' from 0 to 1 step 0 do {
 						// Capture the Normal AO objects that previously waited on player proximity.
 						// They are force-deleted by the lifecycle timer below.
 						private _normalAO_cleanupObjects = [];
-						private _normalAO_unhideObjects = [];
 						missionNamespace setVariable ['QS_normalAO_deferredAIObjects',[],_false];
 						{
 							if ((_x isEqualType _objNull) && {!isNull _x}) then {
@@ -2331,16 +2330,8 @@ for '_x' from 0 to 1 step 0 do {
 							} forEach (missionNamespace getVariable 'QS_virtualSectors_sub_3_markers');
 							missionNamespace setVariable ['QS_virtualSectors_sub_3_markers',[],_false];
 						};
-						if ((missionNamespace getVariable 'QS_virtualSectors_hiddenTerrainObjects') isNotEqualTo []) then {
-							{
-								if (!isNull _x) then {
-									if (isObjectHidden _x) then {
-										_normalAO_unhideObjects pushBackUnique _x;
-									};
-								};
-							} forEach (missionNamespace getVariable 'QS_virtualSectors_hiddenTerrainObjects');
-							missionNamespace setVariable ['QS_virtualSectors_hiddenTerrainObjects',[],_false];
-						};
+						// Classic AO terrain stays hidden. Discard the shared list before the next AO.
+						missionNamespace setVariable ['QS_virtualSectors_hiddenTerrainObjects',[],_false];
 						if ((missionNamespace getVariable 'QS_virtualSectors_sd_marker') isNotEqualTo []) then {
 							{
 								deleteMarker _x;
@@ -2448,7 +2439,6 @@ for '_x' from 0 to 1 step 0 do {
 						// the same 30-second delay immediately.
 						[
 							_normalAO_cleanupObjects,
-							_normalAO_unhideObjects,
 							_QS_AOpos,
 /* Legacy Code as of 9.9.2026 */
 //|							((_ao # 8) isNotEqualTo 0),
@@ -2457,7 +2447,7 @@ for '_x' from 0 to 1 step 0 do {
 // End Updated Code
 							_normalAO_defendScript
 						] spawn {
-							params ['_cleanupObjects','_unhideObjects','_aoPosition','_waitForDefend','_defendScript'];
+							params ['_cleanupObjects','_aoPosition','_waitForDefend','_defendScript'];
 							if (_waitForDefend) then {
 								waitUntil {
 									uiSleep 1;
@@ -2484,7 +2474,6 @@ for '_x' from 0 to 1 step 0 do {
 							} forEach allDead;
 							private _cleanupGroups = [];
 							private _deletedCount = 0;
-							private _unhiddenCount = 0;
 							{
 								if (!isNull _x) then {
 									if (_x isKindOf 'CAManBase') then {
@@ -2520,17 +2509,10 @@ for '_x' from 0 to 1 step 0 do {
 									deleteGroup _x;
 								};
 							} forEach _cleanupGroups;
-							{
-								if (!isNull _x) then {
-									_x hideObjectGlobal FALSE;
-									_unhiddenCount = _unhiddenCount + 1;
-								};
-							} forEach _unhideObjects;
-							[_perfAO,_deletedCount,[count _cleanupObjects,_perfAttachmentRequests,_unhiddenCount]] call QS_fnc_perfEnd;
+							[_perfAO,_deletedCount,[count _cleanupObjects,_perfAttachmentRequests,0]] call QS_fnc_perfEnd;
 							diag_log format [
-								'***** NORMAL AO CLEANUP ***** Forced cleanup completed: %1 entities, %2 terrain objects *****',
-								_deletedCount,
-								_unhiddenCount
+								'***** NORMAL AO CLEANUP ***** Forced cleanup completed: %1 entities *****',
+								_deletedCount
 							];
 						};
 						_aoStartDelay = time + (30 + (random 15));
