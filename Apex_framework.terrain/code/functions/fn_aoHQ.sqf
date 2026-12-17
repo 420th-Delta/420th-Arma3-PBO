@@ -25,18 +25,18 @@ for '_x' from 0 to 1 step 0 do {
 diag_log format ['***** DEBUG * Finding HQ position * %1 *',_position1];
 missionNamespace setVariable ['QS_HQpos',_position1,TRUE];
 if (worldName isEqualTo 'Altis') then {
-	// Clear the HQ footprint and restore newly hidden terrain during AO cleanup.
+	// Keep the HQ footprint clear after the AO ends.
 	{
 		if (!isObjectHidden _x) then {
 			_x hideObjectGlobal TRUE;
 			(missionNamespace getVariable 'QS_virtualSectors_hiddenTerrainObjects') pushBackUnique _x;
 		};
-	} forEach (nearestTerrainObjects [_position1,[],40,FALSE,TRUE]);
-	// Keep the full 30 m core level, including vertices of cells crossing its edge.
+	} forEach (nearestTerrainObjects [_position1,[],75,FALSE,TRUE]);
+	// Keep the full 40 m core level, including vertices of cells crossing its edge.
 	private _hqHeight = getTerrainHeightASL _position1;
 	private _cellSize = getTerrainInfo # 2;
-	private _flatRadius = 30;
-	private _blendRadius = 50;
+	private _flatRadius = 40;
+	private _blendRadius = 60;
 	private _terrainPositions = [];
 	_position1 params ['_hqX','_hqY'];
 	for '_gridX' from (floor ((_hqX - _blendRadius) / _cellSize)) to (ceil ((_hqX + _blendRadius) / _cellSize)) do {
