@@ -304,6 +304,7 @@ private _weaponsList = configFile >> 'CfgWeapons';
 		'QS_veh_inventory_mkrs',
 		[
 			'QS_marker_veh_inventoryService_01',
+			'QS_marker_veh_inventoryService_side',
 			'QS_marker_crate_area'
 		],
 		FALSE
@@ -378,6 +379,14 @@ private _weaponsList = configFile >> 'CfgWeapons';
 				'a3\ui_f\data\igui\cfg\simpleTasks\types\box_ca.paa',
 				[1,1,1,1],
 				(markerPos 'QS_marker_veh_inventoryService_01'),
+				0.75,
+				0.75,
+				0
+			],
+			[
+				'a3\ui_f\data\igui\cfg\simpleTasks\types\box_ca.paa',
+				[1,1,1,1],
+				(markerPos 'QS_marker_veh_inventoryService_side'),
 				0.75,
 				0.75,
 				0
