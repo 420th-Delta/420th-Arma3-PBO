@@ -86,6 +86,7 @@ if (_type isEqualTo 'markers_base_hide_1') exitWith {
 		'QS_marker_base_toc',
 		'QS_marker_base_atc',
 		'QS_marker_veh_inventoryService_01',
+		'QS_marker_veh_inventoryService_side',
 		'QS_marker_veh_fieldservice_04',
 		'QS_marker_veh_fieldservice_01',
 		'QS_marker_wreck_service_01'

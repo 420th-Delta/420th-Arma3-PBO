@@ -3168,6 +3168,9 @@ for '_z' from 0 to 1 step 0 do {
 					if ((_x isEqualTo 'QS_marker_veh_inventoryService_01') && ((_cursorObject distance2D (markerPos _x)) < 15)) exitWith {
 						_nearInvSite = _true;
 					};
+					if ((_x isEqualTo 'QS_marker_veh_inventoryService_side') && ((_cursorObject distance2D (markerPos _x)) < 5)) exitWith {
+						_nearInvSite = _true;
+					};
 					if ((_x isEqualTo 'QS_marker_crate_area') && ((_cursorObject distance2D (markerPos _x)) < 75)) exitWith {
 						_nearInvSite = _true;
 					};

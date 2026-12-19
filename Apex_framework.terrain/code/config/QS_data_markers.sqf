@@ -59,6 +59,7 @@ if (_worldName isEqualTo 'Altis') exitWith {
 		['QS_marker_module_fob',[0,0,0],'b_hq','Icon','','ColorWEST',[0.5,0.5],0,[0,0,0],0,localize 'STR_QS_Marker_066'],
 		['QS_marker_wreck_service_01',[14551.2,16630.6,0.00143814],'b_maint','Icon','','ColorWEST',[0.5,0.5],0.75,[14551.2,16630.6,0.00143814],0,localize 'STR_QS_Marker_072'],
 		['QS_marker_veh_inventoryService_01',[14517.5,16776,0.00150681],'b_maint','Icon','','ColorWEST',[0.5,0.5],0.75,[14517.5,16776,0.00150681],0,localize 'STR_QS_Marker_067'],
+		['QS_marker_veh_inventoryService_side',[14950.495,17234.303,0.00150681],'b_maint','Icon','','ColorWEST',[0.5,0.5],0.75,[14950.495,17234.303,0.00150681],0,localize 'STR_QS_Marker_067'],
 		['QS_marker_teamspeak',[(worldSize / 2),(worldSize / 2),0],'mil_dot','Icon','','ColorYELLOW',[0.75,0.75],0.75,[(worldSize / 2),(worldSize / 2),0],0,(format ['%1',_teamspeakText])],
 		['QS_marker_ferry_1',_markerStoragePos,'c_ship','Icon','','ColorCIVILIAN',[0.25,0.25],0.5,[12521.2,12780.3,0],0,localize 'STR_QS_Marker_068'],
 		['QS_marker_ferry_2',_markerStoragePos,'c_ship','Icon','','ColorCIVILIAN',[0.25,0.25],0.5,[16610.1,12276.9,0],0,localize 'STR_QS_Marker_068'],
