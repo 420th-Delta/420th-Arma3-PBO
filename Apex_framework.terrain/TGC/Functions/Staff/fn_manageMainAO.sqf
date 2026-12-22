@@ -2,7 +2,7 @@
 Function: TGC_fnc_manageMainAO
 
 Description:
-    Cycle, pause, or guarantee a Defend for the Main AO from a validated staff request.
+    Cycle, pause, resume, or guarantee a Defend for the Main AO from a validated staff request.
 */
 params [["_action", "", [""]]];
 if (!isServer) exitWith {};
@@ -16,7 +16,7 @@ private _requestingPlayer = objNull;
 } forEach allPlayers;
 
 if ((isNull _requestingPlayer) || {!((getPlayerUID _requestingPlayer) in (["ALL"] call QS_fnc_whitelist))}) exitWith {};
-if (!(_action in ["CYCLE", "PAUSE", "FORCE_DEFEND", "QUEUE_DEFEND"])) exitWith {};
+if (!(_action in ["CYCLE", "PAUSE", "RESUME", "FORCE_DEFEND", "QUEUE_DEFEND"])) exitWith {};
 
 if (!((missionNamespace getVariable ["QS_missionConfig_aoType", "ZEUS"]) in ["CLASSIC", "SC", "GRID"])) exitWith {
     ["systemChat", "Main AOs are disabled by the server configuration."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
@@ -61,6 +61,15 @@ switch _action do {
         };
         missionNamespace setVariable ["QS_defendLogForceLast", -1];
         ["systemChat", format ["%1 (staff) paused Main AO spawning", name _requestingPlayer]] remoteExec ["QS_fnc_remoteExecCmd", -2, false];
+    };
+    case "RESUME": {
+        if (!(missionNamespace getVariable ["QS_aoSuspended", false])) exitWith {
+            ["systemChat", "Main AO spawning is already enabled."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
+        };
+
+        missionNamespace setVariable ["QS_aoCycleVar", false, true];
+        missionNamespace setVariable ["QS_aoSuspended", false, true];
+        ["systemChat", format ["%1 (staff) resumed Main AO spawning", name _requestingPlayer]] remoteExec ["QS_fnc_remoteExecCmd", -2, false];
     };
     case "FORCE_DEFEND";
     case "QUEUE_DEFEND": {
