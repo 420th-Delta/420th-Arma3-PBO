@@ -16,7 +16,7 @@ assert(block('ARM', defend).trim());
 const consume = core.indexOf('// DEFEND_ROTATION_CONSUME_BEGIN');
 assert(consume > core.indexOf("diag_log 'Main AO deactivating'"), 'Consume only at a committed AO ending');
 assert(consume < core.indexOf('// DEFEND_ROTATION_DECISION_BEGIN'), 'Capture and clear before deciding to launch');
-assert(consume < core.indexOf('_defendAOScript = 0 spawn _fn_aoDefend;'), 'Clear before a new Defend can arm again');
+assert(consume < core.indexOf('_defendAOScript = _defendGeneration spawn _fn_aoDefend;'), 'Clear before a new Defend can arm again');
 assert(!/classicDefendCountAtAOStart|classicPreviousAOHadDefend|DEFEND_ROTATION_ADVANCE/.test(core), 'Remove old counter comparison');
 assert(!block('CONSUME').includes('QS_defendCount'), 'Counter must be a statistic only');
 assert(block('CONSUME').includes('isNil {'), 'Read/clear must be atomic');
@@ -49,9 +49,26 @@ assert(core.includes('if (_defendLogForceNow isNotEqualTo _defendLogForceLast) t
 assert(core.includes('[Defend] INIT schema=2'), 'Deployment must identify new flag semantics');
 assert(!/baseline=|baselineBefore=/.test(core + defend), 'Remove obsolete diagnostic baseline fields');
 assert(staff.indexOf('[Defend] STAFF_REQUEST') > staff.indexOf('A Defend is already queued'), 'Audit only accepted, validated menu requests');
-assert.equal((staff.match(/call _logCancelledDefend;/g) || []).length, 2, 'Cycle and pause must both audit cancellation');
+assert.equal((staff.match(/call _logCancelledDefend;/g) || []).length, 3, 'Cycle, Pause AO and Pause Defend must audit cancellation');
 assert(core.includes("setVariable ['QS_staffDefendLogRequest',[]]"), 'Consumed request metadata must be cleared');
 assert(entry.includes("setVariable ['QS_staffDefendLogStarting',[]]"), 'Entry must consume starting metadata even if rejected');
+
+const menu = fs.readFileSync(path.join(root, 'Apex_framework.terrain/TGC/Functions/Staff/fn_staffMainAOGUI.sqf'), 'utf8');
+const mega = fs.readFileSync(path.join(root, 'Apex_framework.terrain/code/scripts/IA_MegaDefense.sqf'), 'utf8');
+for (const action of ['SKIP_DEFEND', 'PAUSE_DEFEND', 'RESUME_DEFEND']) {
+  assert(menu.includes(action) && staff.includes('case "' + action + '"'));
+}
+const skip = staff.split('case "SKIP_DEFEND":')[1].split('case "PAUSE_DEFEND"')[0];
+assert(skip.includes('QS_defendRunningEpoch') && skip.includes('["QS_defend_terminate", true]'));
+assert(!skip.includes('QS_aoCycleVar'));
+assert(mega.split("case 'START':")[1].includes('QS_defendSuspended'));
+assert(block('DECISION').includes('!_defendPaused &&'));
+assert(entry.includes('QS_defendPauseGeneration') && entry.indexOf('QS_defendSuspended') < admission);
+assert(defend.indexOf('if (_cancelled) exitWith') < defend.indexOf('if (_exitSuccess) exitWith'));
+assert(defend.includes("[_taskID,'CANCELED',FALSE]"));
+assert(/if \(!_cancelled\) then \{\s*_currentStats set/.test(defend));
+assert(core.includes('if (scriptDone _defendAOScript) then'));
+console.log('PASS: Staff Defend controls, admission guards and cancellation paths.');
 
 // Check every diagnostic format against its arguments, including %10 and above.
 // Missing arguments here would hide precisely the state these logs must expose.

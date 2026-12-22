@@ -399,6 +399,8 @@ private _weaponsList = configFile >> 'CfgWeapons';
 	['QS_enemyVehicleReinforcements_crew',[],TRUE],
 	['QS_enemyJungleCamp_array',[],FALSE],
 	['QS_defendActive',FALSE,TRUE],
+	['QS_defendSuspended',FALSE,TRUE],
+	['QS_defendRunningEpoch',-1,TRUE],
 	['QS_sideMission_enemyArray',[],TRUE],
 	['QS_AOpos',[0,0,0],TRUE],
 	['QS_HQpos',[0,0,0],TRUE],

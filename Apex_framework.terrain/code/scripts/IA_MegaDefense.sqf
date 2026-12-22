@@ -29,6 +29,7 @@ isNil {
 			missionNamespace setVariable ['QS_megaDefense_pending',FALSE,FALSE];
 		};
 		case 'START': {
+			if (missionNamespace getVariable ['QS_defendSuspended',FALSE]) exitWith {_reason = 'Defend missions are paused';};
 			if (isNil 'QS_fnc_aoDefend' || {isNil 'QS_forceDefend'} || {isNil 'QS_defendActive'} || {isNil 'QS_mission_aoType'}) exitWith {_reason = 'mission not initialized';};
 			if ((missionNamespace getVariable 'QS_mission_aoType') isNotEqualTo 'CLASSIC') exitWith {_reason = 'CLASSIC mode required';};
 			if (_pending) exitWith {_status = 'ALREADY_REQUESTED';};
