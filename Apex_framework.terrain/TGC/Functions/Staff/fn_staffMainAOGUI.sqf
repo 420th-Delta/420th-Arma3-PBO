@@ -45,10 +45,13 @@ with uiNamespace do {
 
     private _pause = _display ctrlCreate ["RscButtonMenu", -1, _group];
     _pause ctrlSetPosition ([0.1, 0.28, 0.8, 0.1] call _scaleToGroup);
-    _pause ctrlSetText "PAUSE AO";
+    private _paused = missionNamespace getVariable ["QS_aoSuspended", false];
+    _pause ctrlSetText (["PAUSE AO", "RESUME AO"] select _paused);
+    _pause setVariable ["action", ["PAUSE", "RESUME"] select _paused];
     _pause ctrlCommit 0;
     _pause ctrlAddEventHandler ["ButtonClick", {
-        ["PAUSE"] remoteExec ["TGC_fnc_manageMainAO", 2, false];
+        params ["_button"];
+        [_button getVariable "action"] remoteExec ["TGC_fnc_manageMainAO", 2, false];
         closeDialog 1;
     }];
 
