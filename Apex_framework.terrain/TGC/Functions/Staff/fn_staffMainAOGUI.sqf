@@ -44,7 +44,7 @@ with uiNamespace do {
     }];
 
     private _pause = _display ctrlCreate ["RscButtonMenu", -1, _group];
-    _pause ctrlSetPosition ([0.1, 0.28, 0.8, 0.1] call _scaleToGroup);
+    _pause ctrlSetPosition ([0.1, 0.235, 0.8, 0.1] call _scaleToGroup);
     private _paused = missionNamespace getVariable ["QS_aoSuspended", false];
     _pause ctrlSetText (["PAUSE AO", "RESUME AO"] select _paused);
     _pause setVariable ["action", ["PAUSE", "RESUME"] select _paused];
@@ -56,7 +56,7 @@ with uiNamespace do {
     }];
 
     private _forceDefend = _display ctrlCreate ["RscButtonMenu", -1, _group];
-    _forceDefend ctrlSetPosition ([0.1, 0.44, 0.8, 0.1] call _scaleToGroup);
+    _forceDefend ctrlSetPosition ([0.1, 0.35, 0.8, 0.1] call _scaleToGroup);
     _forceDefend ctrlSetText "FORCE DEFEND";
     _forceDefend ctrlCommit 0;
     _forceDefend ctrlAddEventHandler ["ButtonClick", {
@@ -65,7 +65,7 @@ with uiNamespace do {
     }];
 
     private _queueDefend = _display ctrlCreate ["RscButtonMenu", -1, _group];
-    _queueDefend ctrlSetPosition ([0.1, 0.6, 0.8, 0.1] call _scaleToGroup);
+    _queueDefend ctrlSetPosition ([0.1, 0.465, 0.8, 0.1] call _scaleToGroup);
     _queueDefend ctrlSetText "QUEUE DEFEND";
     _queueDefend ctrlCommit 0;
     _queueDefend ctrlAddEventHandler ["ButtonClick", {
@@ -73,8 +73,31 @@ with uiNamespace do {
         closeDialog 1;
     }];
 
+    private _skip = _display ctrlCreate ["RscButtonMenu", -1, _group];
+    _skip ctrlSetPosition ([0.1, 0.58, 0.8, 0.1] call _scaleToGroup);
+    _skip ctrlSetText "SKIP DEFEND";
+    _skip setVariable ["epoch", missionNamespace getVariable ["QS_defendRunningEpoch", -1]];
+    _skip ctrlCommit 0;
+    _skip ctrlAddEventHandler ["ButtonClick", {
+        params ["_button"];
+        ["SKIP_DEFEND", _button getVariable "epoch"] remoteExec ["TGC_fnc_manageMainAO", 2, false];
+        closeDialog 1;
+    }];
+
+    private _pauseDefend = _display ctrlCreate ["RscButtonMenu", -1, _group];
+    _pauseDefend ctrlSetPosition ([0.1, 0.695, 0.8, 0.1] call _scaleToGroup);
+    private _defendPaused = missionNamespace getVariable ["QS_defendSuspended", false];
+    _pauseDefend ctrlSetText (["PAUSE DEFEND", "RESUME DEFEND"] select _defendPaused);
+    _pauseDefend setVariable ["action", ["PAUSE_DEFEND", "RESUME_DEFEND"] select _defendPaused];
+    _pauseDefend ctrlCommit 0;
+    _pauseDefend ctrlAddEventHandler ["ButtonClick", {
+        params ["_button"];
+        [_button getVariable "action"] remoteExec ["TGC_fnc_manageMainAO", 2, false];
+        closeDialog 1;
+    }];
+
     private _back = _display ctrlCreate ["RscButtonMenu", -1, _group];
-    _back ctrlSetPosition ([0.1, 0.82, 0.35, 0.09] call _scaleToGroup);
+    _back ctrlSetPosition ([0.1, 0.85, 0.35, 0.09] call _scaleToGroup);
     _back ctrlSetText "BACK";
     _back ctrlCommit 0;
     _back ctrlAddEventHandler ["ButtonClick", {

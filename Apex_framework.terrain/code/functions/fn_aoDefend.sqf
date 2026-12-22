@@ -59,7 +59,7 @@ _defendLogAO params ['_defendLogAOId','_defendLogEpoch','_defendLogRestricted'];
 private _defendLogStaff = missionNamespace getVariable ['QS_staffDefendLogStarting',[]];
 missionNamespace setVariable ['QS_staffDefendLogStarting',[]];
 private _defendLogForceBefore = missionNamespace getVariable 'QS_forceDefend';
-private _defendForce = [_defendLogForceBefore,1] select _megaDefense;
+private _defendForce = [_defendLogForceBefore,1] select (_megaDefense || _staffDefense);
 private _defendLogSource = if (_megaDefense) then {'MEGA_DEFENSE'} else {
 	if (_staffDefense) then {
 		if (_defendLogStaff isEqualTo []) then {'STAFF_REQUEST'} else {
@@ -92,7 +92,7 @@ if ((_defendLogNearbyUnits < 4) && (_defendForce isEqualTo 0)) exitWith {mission
 private _defendLogRoll = random 1;
 if ((_defendLogRoll > 0.666) && (_defendForce isEqualTo 0)) exitWith {missionNamespace setVariable ['QS_defendActive',FALSE,TRUE]; ['RANDOM_ROLL',_defendLogRoll] call _fn_logDefendSkip;};
 if (_defendForce isEqualTo 2) then {};
-if ((_defendForce isEqualTo 1) && {!_megaDefense}) then {
+if ((_defendLogForceBefore isEqualTo 1) && {!_megaDefense}) then {
 	missionNamespace setVariable ['QS_forceDefend',0,TRUE];
 	missionNamespace setVariable ['QS_defendLogForceLast',0];
 	diag_log format ['[Defend] FORCE_CHANGE missionTime=%1 ao=%2 epoch=%3 forceBefore=%4 forceAfter=0 reason=ONE_SHOT_CONSUMED',time,_defendLogAOId,_defendLogEpoch,_defendLogForceBefore];
@@ -110,18 +110,28 @@ if (_megaDefense) then {missionNamespace setVariable ['QS_megaDefense_pending',F
 // End Updated Code
 diag_log 'Defend AO 0.5';
 private _defendLogCountBefore = missionNamespace getVariable 'QS_defendCount';
-{
-	missionNamespace setVariable _x;
-} forEach [
-	['QS_defendCount',((missionNamespace getVariable 'QS_defendCount') + 1),TRUE],
-	['QS_defendActive',TRUE,TRUE],
-	['QS_system_restartEnabled',FALSE,FALSE]
-];
 private _defendLogBlockBefore = missionNamespace getVariable ['QS_defend_blockNext',FALSE];
-// Only actual admission arms the next-AO block; requests and rejected attempts do not.
-// DEFEND_ROTATION_ARM_BEGIN
-missionNamespace setVariable ['QS_defend_blockNext',TRUE,FALSE];
-// DEFEND_ROTATION_ARM_END
+private _generation = _this;
+private _admitted = FALSE;
+isNil {
+	if (missionNamespace getVariable ['QS_defendSuspended',FALSE] ||
+		{_generation isNotEqualTo (missionNamespace getVariable ['QS_defendPauseGeneration',0])}) exitWith {};
+	missionNamespace setVariable ['QS_defend_terminate',FALSE];
+	missionNamespace setVariable ['QS_defendRunningEpoch',_defendLogEpoch,TRUE];
+	{
+		missionNamespace setVariable _x;
+	} forEach [
+		['QS_defendCount',((missionNamespace getVariable 'QS_defendCount') + 1),TRUE],
+		['QS_defendActive',TRUE,TRUE],
+		['QS_system_restartEnabled',FALSE,FALSE]
+	];
+	// Only actual admission arms the next-AO block; requests and rejected attempts do not.
+	// DEFEND_ROTATION_ARM_BEGIN
+	missionNamespace setVariable ['QS_defend_blockNext',TRUE,FALSE];
+	// DEFEND_ROTATION_ARM_END
+	_admitted = TRUE;
+};
+if (!_admitted) exitWith {['DEFEND_PAUSED',_generation] call _fn_logDefendSkip;};
 diag_log format ['[Defend] START missionTime=%1 ao=%2 epoch=%3 countBefore=%4 countAfter=%5 blockBefore=%6 blockAfter=%7 previousRestricted=%8 rawForce=%9 effectiveForce=%10 forceAfter=%11 source=%12 fps=%13 nearbyUnits=%14 roll=%15 staff=%16',time,_defendLogAOId,_defendLogEpoch,_defendLogCountBefore,missionNamespace getVariable 'QS_defendCount',_defendLogBlockBefore,missionNamespace getVariable ['QS_defend_blockNext',FALSE],_defendLogRestricted,_defendLogForceBefore,_defendForce,missionNamespace getVariable 'QS_forceDefend',_defendLogSource,_defendLogFPS,_defendLogNearbyUnits,_defendLogRoll,_defendLogStaff];
 _defendMessages = [
 	localize 'STR_QS_Chat_010',
@@ -434,8 +444,8 @@ if ((random 1) > 0.666) then {
 	_endPos1 = [worldSize,(_centerPos # 1),100];
 	_endPos2 = [worldSize,((_centerPos # 1) + 50),100];
 };
-missionNamespace setVariable ['QS_defend_terminate',FALSE,FALSE];
-sleep 2;
+private _setupEnd = time + 2;
+waitUntil {sleep 0.1; time >= _setupEnd || {missionNamespace getVariable 'QS_defend_terminate'}};
 if (_allPlayersCount > 20) then {
 	if ((random 1) > 0.366) then {
 		if (isClass (missionConfigFile >> 'CfgSounds' >> 'Bells')) then {
@@ -535,7 +545,9 @@ private _taruBand = -1;
 // DEFENSE_TARU_STATE_END
 // End Updated Code
 diag_log 'Defend AO 1';
+private _cancelled = FALSE;
 for '_x' from 0 to 1 step 0 do {
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	_timeNow = time;
 	_tickTimeNow = diag_tickTime;
 	_serverTime = serverTime;
@@ -637,6 +649,7 @@ for '_x' from 0 to 1 step 0 do {
 			_uavCheckDelay = time + 5;
 		};
 	};
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if ((_timeNow > _infantryInitialSpawnDelay) && {(_tickTimeNow > _infantryCheckDelay)}) then {
 		if (_allPlayersCount > 0) then {_infantryMaxSpawned = _infantryLimit_0;};
 		if (_allPlayersCount > 5) then {_infantryMaxSpawned = _infantryLimit_1;};
@@ -782,6 +795,7 @@ for '_x' from 0 to 1 step 0 do {
 		// reducing group creation, AI initialization, and network bursts.
 		_infantryCheckDelay = _tickTimeNow + 6 + (random 4);
 	};
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_timeNow > _armorInitialSpawnDelay) then {
 		if (_timeNow > _armorCheckDelay) then {
 			if (_allPlayersCount > 0) then {_armorMaxSpawned = 0;};
@@ -930,6 +944,7 @@ for '_x' from 0 to 1 step 0 do {
 	
 	//QS_core_vehicles_map getOrDefault [toLowerANSI _armorType,_armorType]
 	
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_timeNow > _groundTransportInitialSpawnDelay) then {
 		if (_timeNow > _groundTransportCheckDelay) then {
 			if (_timeNow > _groundTransportSpawnDelay) then {
@@ -1051,6 +1066,7 @@ for '_x' from 0 to 1 step 0 do {
 							_divisor = 2;
 						};
 						for '_x' from 0 to (round(((_v emptyPositions 'Cargo') - 1) / _divisor)) step 1 do {
+							if (missionNamespace getVariable 'QS_defend_terminate') exitWith {};
 							_unitType = selectRandom _unitTypes;
 							private _perfSpawn = ['aoDefend.createUnit',1] call QS_fnc_perfBegin;
 							_unit = _grp2 createUnit [QS_core_units_map getOrDefault [toLowerANSI _unitType,_unitType],[0,0,0],[],0,'NONE'];
@@ -1122,11 +1138,13 @@ for '_x' from 0 to 1 step 0 do {
 		};
 	};
 	
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_vPara) then {
 		if (_timeNow > _vParaInitialDelay) then {
 			_vPara = FALSE;
 			if (_vParaToSpawn > 0) then {
 				for '_x' from 0 to (_vParaToSpawn - 1) step 1 do {
+					if (missionNamespace getVariable 'QS_defend_terminate') exitWith {};
 					_foundSpawnPos = FALSE;
 					for '_x' from 0 to 49 step 1 do {
 						_spawnPos = _centerPos getPos [(75 + (random 350)),(random 360)];
@@ -1167,6 +1185,7 @@ for '_x' from 0 to 1 step 0 do {
 					if ((_vParaV emptyPositions 'CARGO') > 0) then {
 						_grp3 = createGroup [_side,TRUE];
 						for '_x' from 0 to ((_vParaV emptyPositions 'CARGO') - 1) step 1 do {
+							if (missionNamespace getVariable 'QS_defend_terminate') exitWith {};
 							_unitType = selectRandom _unitTypes;
 							private _perfSpawn = ['aoDefend.createUnit',1] call QS_fnc_perfBegin;
 							_unit = _grp3 createUnit [QS_core_units_map getOrDefault [toLowerANSI _unitType,_unitType],[0,0,0],[],0,'NONE'];
@@ -1218,6 +1237,7 @@ for '_x' from 0 to 1 step 0 do {
 			];
 		};
 	};
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_QS_airSuperiority) then {
 		if (_timeNow > _jetInitialDelay) then {
 			// Maintained live cap follows the current player count.
@@ -1277,6 +1297,7 @@ for '_x' from 0 to 1 step 0 do {
 			};
 		};
 	};
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_helicopters) then {
 		if (_timeNow > _helicopterInitialDelay) then {
 			if (_helicoptersToSpawn > 0) then {
@@ -1330,6 +1351,7 @@ for '_x' from 0 to 1 step 0 do {
 		};
 	};
 	
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_timeNow > _heliParaCheckDelay) then {
 		if (_helicopterArray isNotEqualTo []) then {
 			{
@@ -1390,11 +1412,13 @@ for '_x' from 0 to 1 step 0 do {
 		_heliParaCheckDelay = time + 3;
 	};
 	
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_paratroopers) then {
 		if (_timeNow > _paratrooperInitialDelay) then {
 			_paratroopers = FALSE;
 			_grp = createGroup [_side,TRUE];
 			for '_x' from 0 to (_paratroopersToSpawn - 1) step 1 do {
+				if (missionNamespace getVariable 'QS_defend_terminate') exitWith {};
 				_spawnPos = _centerPos getPos [(250 + (random 150)),(random 360)];
 				_spawnPos set [2,(60 + (random 150))];
 				_paratrooperType = selectRandom _paratrooperTypes;
@@ -1426,12 +1450,14 @@ for '_x' from 0 to 1 step 0 do {
 		};
 	};
 	
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_paratroopers2) then {
 		if (_timeNow > _paratrooper2InitialDelay) then {
 			_paratroopers2 = FALSE;
 			if ((count (units EAST)) < 125) then {
 				_grp = createGroup [_side,TRUE];
 				for '_x' from 0 to (_paratroopersToSpawn - 1) step 1 do {
+					if (missionNamespace getVariable 'QS_defend_terminate') exitWith {};
 					_spawnPos = _centerPos getPos [(250 + (random 150)),(random 360)];
 					_spawnPos set [2,(60 + (random 150))];
 					_paratrooperType = selectRandom _paratrooperTypes;
@@ -1464,6 +1490,7 @@ for '_x' from 0 to 1 step 0 do {
 		};
 	};
 	
+	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_timeNow > _vehicleReammoDelay) then {
 		private _perfRearm = ['aoDefend.rearmBatch',count _allArray] call QS_fnc_perfBegin;
 		private _perfRearmed = 0;
@@ -1595,6 +1622,14 @@ for '_x' from 0 to 1 step 0 do {
 		};
 	};
 	
+	// Commit one outcome before announcing it. A later skip cannot overwrite a result.
+	isNil {
+		_cancelled = missionNamespace getVariable 'QS_defend_terminate';
+		if (!_cancelled && {_exitSuccess || _exitFail}) then {
+			missionNamespace setVariable ['QS_defendRunningEpoch',-1,TRUE];
+		};
+	};
+	if (_cancelled) exitWith {};
 	if (_exitSuccess) exitWith {
 		[_hqFlag,WEST,'',FALSE,objNull,1] call _fn_setFlag;
 		['sideChat',[WEST,'HQ'],localize 'STR_QS_Chat_017'] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
@@ -1621,10 +1656,12 @@ for '_x' from 0 to 1 step 0 do {
 			]
 	   ];
 	};
-	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {
-		['hint','Defense cancelled!'] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
-	};
-	sleep 1.5;
+	private _nextTick = time + 1.5;
+	waitUntil {sleep 0.1; time >= _nextTick || {missionNamespace getVariable 'QS_defend_terminate'}};
+};
+if (_cancelled) then {
+	missionNamespace setVariable ['QS_defendRunningEpoch',-1,TRUE];
+	[_taskID,'CANCELED',FALSE] call (missionNamespace getVariable 'BIS_fnc_taskSetState');
 };
 // Added Code
 // MEGA_DEFENSE_CLOSING_BEGIN
@@ -1637,20 +1674,22 @@ terminate _assaultWorker;
 ['STOP',[],_defendEpoch] call QS_fnc_defendAssault;
 // End Updated Code
 missionNamespace setVariable ['QS_defend_blockTimeout',FALSE,FALSE];
-_currentStats set [2,(count allPlayers)];
-_currentStats set [3,([(missionNamespace getVariable 'QS_HQpos'),300,[WEST],allPlayers,1] call (missionNamespace getVariable 'QS_fnc_serverDetector'))];
-_currentStats set [4,_exitSuccess];
-_defendStats = [];
-_defendStats = missionProfileNamespace getVariable 'QS_defend_stat_2';
-_defendStats pushBack _currentStats;
-missionProfileNamespace setVariable ['QS_defend_stat_2',_defendStats];
-saveMissionProfileNamespace;
+if (!_cancelled) then {
+	_currentStats set [2,(count allPlayers)];
+	_currentStats set [3,([(missionNamespace getVariable 'QS_HQpos'),300,[WEST],allPlayers,1] call (missionNamespace getVariable 'QS_fnc_serverDetector'))];
+	_currentStats set [4,_exitSuccess];
+	_defendStats = [];
+	_defendStats = missionProfileNamespace getVariable 'QS_defend_stat_2';
+	_defendStats pushBack _currentStats;
+	missionProfileNamespace setVariable ['QS_defend_stat_2',_defendStats];
+	saveMissionProfileNamespace;
+};
 {
 	_x setMarkerAlpha 0;
 } forEach ['QS_marker_aoCircle','QS_marker_aoMarker'];
-sleep 3;
+if (!_cancelled) then {sleep 3;};
 [_taskID] call (missionNamespace getVariable 'BIS_fnc_deleteTask');
-sleep 7 + (random 7);
+if (!_cancelled) then {sleep 7 + (random 7);};
 {
 	missionNamespace setVariable [
 		'QS_analytics_entities_deleted',
@@ -1682,7 +1721,7 @@ sleep 7 + (random 7);
 	};
 	sleep 0.001;
 } count allGroups;
-if ((count allPlayers) > 5) then {
+if (!_cancelled && {(count allPlayers) > 5}) then {
 	if ((random 1) > 0.666) then {
 		if (isClass (missionConfigFile >> 'CfgSounds' >> 'TheEnd')) then {
 			['playSound','TheEnd'] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];

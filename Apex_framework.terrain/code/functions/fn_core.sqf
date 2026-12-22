@@ -1712,7 +1712,7 @@ for '_x' from 0 to 1 step 0 do {
 
 	if (_mainMissions) then {
 		if (!(_mainMissionActive)) then {
-			if (_timeNow > _aoStartDelay) then {
+			if (_timeNow > _aoStartDelay || {_defendAOActive && {missionNamespace getVariable ['QS_defend_terminate',FALSE]}}) then {
 				if ((missionNamespace getVariable 'QS_mission_aoType') isEqualTo 'CLASSIC') then {
 					if (!(_defendAOActive)) then {
 						if (
@@ -1812,6 +1812,10 @@ for '_x' from 0 to 1 step 0 do {
 					} else {
 						if (_isDefendLocal) then {
 							if (scriptDone _defendAOScript) then {
+								if (missionNamespace getVariable ['QS_defend_terminate',FALSE]) then {
+									_aoStartDelay = 0;
+									missionNamespace setVariable ['QS_defend_terminate',FALSE];
+								};
 								_defendAOActive = _false;
 								_defendAO = _false;
 								[1] call _fn_artillery;
@@ -2008,11 +2012,17 @@ for '_x' from 0 to 1 step 0 do {
 // Updated Code
 			// MEGA_CORE_REQUEST_BEGIN
 			private _megaDefenseRequest = FALSE;
-			private _staffDefendRequest = missionNamespace getVariable ['QS_staffDefendRequest',0];
-			private _staffForceDefend = _staffDefendRequest isEqualTo 2;
+			private _defendGeneration = -1;
+			private _staffDefendRequest = 0;
+			private _staffForceDefend = FALSE;
 			isNil {
+				if !(missionNamespace getVariable ['QS_defendSuspended',FALSE]) then {
+					_defendGeneration = missionNamespace getVariable ['QS_defendPauseGeneration',0];
+					_staffDefendRequest = missionNamespace getVariable ['QS_staffDefendRequest',0];
+					_staffForceDefend = _staffDefendRequest isEqualTo 2;
+				};
 				private _megaDefenseCore = missionNamespace getVariable ['QS_megaDefense_core',['IDLE',-1,[]]];
-				_megaDefenseRequest = (missionNamespace getVariable ['QS_megaDefense_pending',FALSE]) &&
+				_megaDefenseRequest = _defendGeneration >= 0 && (missionNamespace getVariable ['QS_megaDefense_pending',FALSE]) &&
 					{(missionNamespace getVariable ['QS_megaDefense_targetEpoch',-1]) isEqualTo _megaDefenseEpoch} &&
 					{(_megaDefenseCore # 0) isEqualTo 'PRIMARY'} &&
 					{(missionNamespace getVariable 'QS_mission_aoType') isEqualTo 'CLASSIC'} && {!_defendAOActive};
@@ -2032,7 +2042,7 @@ for '_x' from 0 to 1 step 0 do {
 /* Legacy Code as of 9.9.2026 */
 //|						([0] call _fn_aoSubObjectives) ||
 // Updated Code
-						_megaDefenseRequest || {_staffForceDefend} || {([0] call _fn_aoSubObjectives)} ||
+						((_megaDefenseRequest || {_staffForceDefend}) && {_defendGeneration isEqualTo (missionNamespace getVariable ['QS_defendPauseGeneration',0])}) || {([0] call _fn_aoSubObjectives)} ||
 // End Updated Code
 						{(missionNamespace getVariable 'QS_aoCycleVar')}
 					) then {
@@ -2060,12 +2070,7 @@ for '_x' from 0 to 1 step 0 do {
 							diag_log format ['[Defend] STAFF_HANDOFF missionTime=%1 ao=%2 epoch=%3 request=%4 staff=%5',time,_ao # 0,_megaDefenseEpoch,_staffDefendRequest,_defendLogStaffRequest];
 							missionNamespace setVariable ['QS_staffDefendRequest',0,_false];
 							missionNamespace setVariable ['QS_staffDefendStarting',_true,_false];
-							private _defendLogForceBefore = missionNamespace getVariable ['QS_forceDefend',0];
-							missionNamespace setVariable ['QS_forceDefend',1,_true];
-							if (_defendLogForceBefore isNotEqualTo 1) then {
-								diag_log format ['[Defend] FORCE_CHANGE missionTime=%1 ao=%2 epoch=%3 forceBefore=%4 forceAfter=1 reason=STAFF_HANDOFF',time,_ao # 0,_megaDefenseEpoch,_defendLogForceBefore];
-							};
-							missionNamespace setVariable ['QS_defendLogForceLast',1];
+							// Apply the staff override locally at admission so a cancelled launch cannot leak force 1.
 						};
 						missionNamespace setVariable ['QS_megaDefense_core',[[ 'IDLE','TRANSITION' ] select _normalAO_manualDefense,_megaDefenseEpoch,+(missionNamespace getVariable ['QS_HQpos',[]])],FALSE];
 						if (_normalAO_manualDefense) then {
@@ -2375,10 +2380,14 @@ for '_x' from 0 to 1 step 0 do {
 						private _normalAO_defendScript = scriptNull;
 						// Staff requests and existing positive force controls bypass the rotation restriction.
 						// DEFEND_ROTATION_DECISION_BEGIN
-						private _normalAO_shouldDefend = _normalAO_manualDefense || {_normalAO_staffDefense} || {
-							((_ao # 8) isNotEqualTo 0) && {
-								!_normalAO_defendBlocked || {(missionNamespace getVariable ['QS_forceDefend',0]) in [1,2]}
-							}
+						private _defendPaused = (missionNamespace getVariable ['QS_defendSuspended',FALSE]) ||
+							{_defendGeneration isNotEqualTo (missionNamespace getVariable ['QS_defendPauseGeneration',0])};
+						private _normalAO_shouldDefend = !_defendPaused && {
+							_normalAO_manualDefense || {_normalAO_staffDefense} || {
+								((_ao # 8) isNotEqualTo 0) && {
+									!_normalAO_defendBlocked || {(missionNamespace getVariable ['QS_forceDefend',0]) in [1,2]}
+								}
+							};
 						};
 						// DEFEND_ROTATION_DECISION_END
 						private _defendLogForce = missionNamespace getVariable ['QS_forceDefend',0];
@@ -2390,6 +2399,11 @@ for '_x' from 0 to 1 step 0 do {
 									}
 								}
 							}
+						};
+						if (_defendPaused) then {
+							_defendLogReason = 'DEFEND_PAUSED';
+							missionNamespace setVariable ['QS_staffDefendStarting',FALSE];
+							missionNamespace setVariable ['QS_staffDefendLogStarting',[]];
 						};
 						diag_log format ['[Defend] DECISION missionTime=%1 ao=%2 epoch=%3 count=%4 blockBefore=%5 blockAfter=%6 previousRestricted=%7 aoEnabled=%8 force=%9 staffRequest=%10 megaRequest=%11 launch=%12 reason=%13 staff=%14',time,_ao # 0,_megaDefenseEpoch,missionNamespace getVariable ['QS_defendCount',0],_normalAO_defendBlocked,missionNamespace getVariable ['QS_defend_blockNext',FALSE],_normalAO_defendBlocked,(_ao # 8) isNotEqualTo 0,_defendLogForce,_staffDefendRequest,_normalAO_manualDefense,_normalAO_shouldDefend,_defendLogReason,missionNamespace getVariable ['QS_staffDefendLogStarting',[]]];
 /* Legacy Code as of 9.9.2026 */
@@ -2403,12 +2417,12 @@ for '_x' from 0 to 1 step 0 do {
 // Added Code
 							// MEGA_CORE_START_BEGIN
 							if (_normalAO_manualDefense) then {
-								_defendAOScript = [_fn_aoDefend,_megaDefenseEpoch] spawn {
-									params ['_defendFunction','_requestEpoch'];
+								_defendAOScript = [_fn_aoDefend,_megaDefenseEpoch,_defendGeneration] spawn {
+									params ['_defendFunction','_requestEpoch','_generation'];
 									private _readyBy = diag_tickTime + 60;
 									waitUntil {
 										uiSleep 0.25;
-										!(missionNamespace getVariable ['QS_classic_AI_triggerDeinit',FALSE]) || {diag_tickTime >= _readyBy}
+										!(missionNamespace getVariable ['QS_classic_AI_triggerDeinit',FALSE]) || {diag_tickTime >= _readyBy} || {!(missionNamespace getVariable ['QS_megaDefense_pending',FALSE])}
 									};
 									private _ready = !(missionNamespace getVariable ['QS_classic_AI_triggerDeinit',FALSE]) &&
 										{!(missionNamespace getVariable ['QS_classic_AI_active',FALSE])} &&
@@ -2416,7 +2430,7 @@ for '_x' from 0 to 1 step 0 do {
 										{(missionNamespace getVariable ['QS_megaDefense_targetEpoch',-1]) isEqualTo _requestEpoch};
 									if (_ready) then {
 										missionNamespace setVariable ['QS_megaDefense_core',['DEFENSE',_requestEpoch,+(missionNamespace getVariable ['QS_HQpos',[]])],FALSE];
-										0 call _defendFunction;
+										_generation call _defendFunction;
 									} else {
 										diag_log '[Mega Defense] ABORTED: Primary cleanup did not complete within 60 seconds, or the request changed.';
 										missionNamespace setVariable ['QS_megaDefense_pending',FALSE,FALSE];
@@ -2427,7 +2441,7 @@ for '_x' from 0 to 1 step 0 do {
 								};
 							} else {
 // End Updated Code
-							_defendAOScript = 0 spawn _fn_aoDefend;
+							_defendAOScript = _defendGeneration spawn _fn_aoDefend;
 // Added Code
 							};
 							// MEGA_CORE_START_END
