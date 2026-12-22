@@ -20,6 +20,12 @@ combat damage interception. See `tests/friendly-ai-revive/README.md`.
 
 ## Defend rotation
 
+In Main AO Management, **Skip Defend** cancels the current Classic Defend
+(including Mega Defense) without a win or loss. The next AO follows cleanup.
+**Pause Defend** blocks future starts, including overrides, and cancels pending
+requests. An active Defend continues. Use **Resume Defend** to allow new starts.
+This setting is independent of Pause AO and resets at mission restart.
+
 After a Classic AO starts a Defend, the following AO cannot automatically end
 in Defend. One AO without Defend restores normal eligibility. Queue Defend,
 Force Defend, Mega Defense and existing positive force controls bypass this

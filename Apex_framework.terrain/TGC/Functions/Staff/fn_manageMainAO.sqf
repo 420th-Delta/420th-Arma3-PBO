@@ -2,9 +2,9 @@
 Function: TGC_fnc_manageMainAO
 
 Description:
-    Cycle, pause, resume, or guarantee a Defend for the Main AO from a validated staff request.
+    Manage Main AOs and Defend missions from a validated staff request.
 */
-params [["_action", "", [""]]];
+params [["_action", "", [""]], ["_epoch", -1, [0]]];
 if (!isServer) exitWith {};
 
 private _owner = remoteExecutedOwner;
@@ -16,7 +16,7 @@ private _requestingPlayer = objNull;
 } forEach allPlayers;
 
 if ((isNull _requestingPlayer) || {!((getPlayerUID _requestingPlayer) in (["ALL"] call QS_fnc_whitelist))}) exitWith {};
-if (!(_action in ["CYCLE", "PAUSE", "RESUME", "FORCE_DEFEND", "QUEUE_DEFEND"])) exitWith {};
+if (!(_action in ["CYCLE", "PAUSE", "RESUME", "FORCE_DEFEND", "QUEUE_DEFEND", "SKIP_DEFEND", "PAUSE_DEFEND", "RESUME_DEFEND"])) exitWith {};
 
 if (!((missionNamespace getVariable ["QS_missionConfig_aoType", "ZEUS"]) in ["CLASSIC", "SC", "GRID"])) exitWith {
     ["systemChat", "Main AOs are disabled by the server configuration."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
@@ -34,6 +34,12 @@ private _logCancelledDefend = {
     missionNamespace setVariable ["QS_staffDefendLogRequest", []];
 };
 
+if (!(_action in ["CYCLE", "PAUSE", "RESUME"]) && {(missionNamespace getVariable ["QS_mission_aoType", "ZEUS"]) isNotEqualTo "CLASSIC"}) exitWith {
+    ["systemChat", "Defend management is only available for Classic Main AOs."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
+};
+
+// Serialize validation and state changes with Defend admission and completion.
+isNil {
 switch _action do {
     case "CYCLE": {
         if (missionNamespace getVariable ["QS_aoSuspended", false]) exitWith {
@@ -71,10 +77,36 @@ switch _action do {
         missionNamespace setVariable ["QS_aoSuspended", false, true];
         ["systemChat", format ["%1 (staff) resumed Main AO spawning", name _requestingPlayer]] remoteExec ["QS_fnc_remoteExecCmd", -2, false];
     };
+    case "SKIP_DEFEND": {
+        if (_epoch < 0 || {_epoch isNotEqualTo (missionNamespace getVariable ["QS_defendRunningEpoch", -1])} || {missionNamespace getVariable ["QS_defend_terminate", false]}) exitWith {
+            ["systemChat", "No matching Defend is running. Reopen the menu to refresh."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
+        };
+        missionNamespace setVariable ["QS_defend_terminate", true];
+        diag_log format ["[Defend] STAFF_SKIP missionTime=%1 ao=%2 epoch=%3 staff=%4 uid=%5",time,_defendLogAO # 0,_epoch,name _requestingPlayer,getPlayerUID _requestingPlayer];
+        ["systemChat", format ["%1 (staff) skipped the current Defend mission", name _requestingPlayer]] remoteExec ["QS_fnc_remoteExecCmd", -2, false];
+    };
+    case "PAUSE_DEFEND";
+    case "RESUME_DEFEND": {
+        private _pause = _action isEqualTo "PAUSE_DEFEND";
+        if (_pause isEqualTo (missionNamespace getVariable ["QS_defendSuspended", false])) exitWith {
+            ["systemChat", ["Defend missions are already enabled.", "Defend missions are already paused."] select _pause] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
+        };
+        if (_pause) then {
+            call _logCancelledDefend;
+            missionNamespace setVariable ["QS_staffDefendRequest", 0];
+            missionNamespace setVariable ["QS_megaDefense_pending", false];
+            missionNamespace setVariable ["QS_megaDefense_targetEpoch", -1];
+            // Invalidate launches already handed off, even after a quick resume.
+            missionNamespace setVariable ["QS_defendPauseGeneration", 1 + (missionNamespace getVariable ["QS_defendPauseGeneration", 0])];
+        };
+        missionNamespace setVariable ["QS_defendSuspended", _pause, true];
+        diag_log format ["[Defend] %1 missionTime=%2 ao=%3 epoch=%4 staff=%5 uid=%6",["STAFF_RESUME","STAFF_PAUSE"] select _pause,time,_defendLogAO # 0,_defendLogAO # 1,name _requestingPlayer,getPlayerUID _requestingPlayer];
+        ["systemChat", format ["%1 (staff) %2 Defend missions", name _requestingPlayer, ["resumed", "paused"] select _pause]] remoteExec ["QS_fnc_remoteExecCmd", -2, false];
+    };
     case "FORCE_DEFEND";
     case "QUEUE_DEFEND": {
-        if ((missionNamespace getVariable ["QS_mission_aoType", "ZEUS"]) isNotEqualTo "CLASSIC") exitWith {
-            ["systemChat", "Defend management is only available for Classic Main AOs."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
+        if (missionNamespace getVariable ["QS_defendSuspended", false]) exitWith {
+            ["systemChat", "Defend missions are paused."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
         };
         if (missionNamespace getVariable ["QS_aoSuspended", false]) exitWith {
             ["systemChat", "Main AO spawning is paused."] remoteExec ["QS_fnc_remoteExecCmd", _owner, false];
@@ -104,4 +136,5 @@ switch _action do {
             name _requestingPlayer
         ]] remoteExec ["QS_fnc_remoteExecCmd", -2, false];
     };
+};
 };

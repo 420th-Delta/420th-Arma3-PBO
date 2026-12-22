@@ -23,6 +23,24 @@ On an Arma test server, verify:
   an active AO through the cycle path; that committed ending consumes it.
 - Restart the mission: the first AO has no inherited restriction.
 
+## Main AO Management
+
+Use two staff clients on a Classic server. Reopen the menu after each action.
+
+- Pause Defend during a primary AO with a queued request. Confirm cancellation,
+  Resume Defend on both clients (including a reconnect), and rejection of
+  Force, Queue and Mega Defense. Complete multiple AOs without Defend.
+- Pause during the handoff, then resume immediately. The cancelled request
+  must stay cancelled. Verify a new request works on the next primary.
+- Pause during a running Defend. It continues until finished or skipped.
+  Pause AO and Resume AO must leave the Defend setting unchanged.
+- Skip during setup and combat, including Mega Defense. Verify task cancellation,
+  no win/loss or result history entry, assault shutdown, marker and entity
+  cleanup, then one new AO. The next automatic Defend remains restricted.
+- Try Skip with no active Defend and from a menu left open across two Defends.
+  Neither may interrupt a different mission. Verify non-staff requests fail.
+- Restart the mission and confirm Defend is enabled.
+
 ## Server RPT diagnostics
 
 Filter the server RPT for `[Defend]`. These transition logs are always enabled:
@@ -34,8 +52,9 @@ Filter the server RPT for `[Defend]`. These transition logs are always enabled:
 | `DECISION` | Records the consumed restriction as `blockBefore`/`previousRestricted`, the cleared flag as `blockAfter`, counter, AO eligibility, force, staff/Mega requests and whether the core launches an attempt. `launch=true` does not yet mean Defend started. |
 | `STAFF_REQUEST` | An authorized 420th Staff Menu queue/force request was accepted, with staff name/UID and target epoch. |
 | `STAFF_HANDOFF` | The core consumed that request for the current AO. |
-| `STAFF_CANCEL` | Cycle/pause cleared a pending request; includes original staff metadata and cancelling staff identity. |
-| `FORCE_CHANGE` | Records observed force changes and explicit staff handoff, pause, one-shot consumption or disable reset. |
+| `STAFF_CANCEL` | Cycle, Pause AO or Pause Defend cleared a pending request; includes original staff metadata and cancelling staff identity. |
+| `STAFF_SKIP`, `STAFF_PAUSE`, `STAFF_RESUME` | Accepted Defend controls with staff identity and AO epoch. A suppressed launch logs `DEFEND_PAUSED`. |
+| `FORCE_CHANGE` | Records observed force changes, AO pause, one-shot consumption or disable reset. Staff handoff now applies force locally at entry. |
 | `SKIP` | Entry rejected the attempt; includes reason, relevant measurement, counter, pending block, consumed restriction and raw/effective force values. Does not arm a block. |
 | `START` | Entry passed, incremented the counter and armed the next-AO block; includes before/after counts and block state, consumed restriction, raw/effective/remaining force values, FPS, nearby units, existing random roll and initiation source. |
 
