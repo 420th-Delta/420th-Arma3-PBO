@@ -14,6 +14,11 @@ Description:
 __________________________________________________/*/
 
 params [['_unit',objNull],['_target',objNull],['_type','SMOKE'],['_turnTo',FALSE]];
+// Block smoke only for assault infantry in the current Defend or Mega Defend.
+if (
+	(_type isEqualTo 'SMOKE') &&
+	{['MANAGED',_unit,missionNamespace getVariable ['QS_defendControl_epoch',-1]] call QS_fnc_defendAssault}
+) exitWith {FALSE};
 if (!(_target isEqualType objNull)) then {
 	_target = _unit findNearestEnemy _unit;
 };
