@@ -1,7 +1,7 @@
 // 420th Christmas decorations. Start once from the Eden object's Init field.
 if (!hasInterface || {worldName != "Altis"}) exitWith {};
 
-private _enableTrees       = true;
+private _enableTrees       = false;
 private _enableGroundSnow  = true;
 private _enableRoofSnow    = true;
 private _enableIcicles     = true;
