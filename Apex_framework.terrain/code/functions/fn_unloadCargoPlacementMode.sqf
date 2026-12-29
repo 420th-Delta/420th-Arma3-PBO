@@ -238,7 +238,7 @@ QS_EH_placementKeyDown = (findDisplay 46) displayAddEventHandler ['KeyDown',{cal
 ];
 if ((currentWeapon QS_player) isNotEqualTo '') then {
 	QS_player setVariable ['QS_RD_holsteredWeapon',(currentWeapon QS_player),FALSE];
-	action ['SwitchWeapon',QS_player,QS_player,100];
+	QS_player action ['SwitchWeapon',QS_player,QS_player,-1];
 };
 QS_player forceWalk (QS_targetBoundingBox_helper getVariable ['QS_logistics_forcedWalk',TRUE]);
 if (_showPlacementText) then {
