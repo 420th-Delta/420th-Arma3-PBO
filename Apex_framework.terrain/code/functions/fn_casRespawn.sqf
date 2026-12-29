@@ -55,7 +55,8 @@ if (_missionConfig_CAS isEqualTo 2) then {
 if (_missionConfig_CAS isEqualTo 3) then {
 	private _pilot = missionNamespace getVariable ['QS_fighterPilot',objNull];
 	_uid = getPlayerUID _pilot;
-	if (_uid isEqualTo '') exitWith {_exit = TRUE;};
+	// Keep lifetime usage counts but require current access for a new jet.
+	if (_uid isEqualTo '' || {!(_uid in (['CAS'] call QS_fnc_whitelist))}) exitWith {_exit = TRUE;};
 	private _airIndex = ((missionNamespace getVariable 'QS_CAS_jetAllowance') findIf {((_x # 0) isEqualTo _uid)});
 	if (_airIndex isEqualTo -1) exitWith {_exit = TRUE;};
 	diag_log format ['***** CAS RESPAWN ***** SPAWNING JET FOR %1 * %2 *****',(name _pilot),((missionNamespace getVariable 'QS_CAS_jetAllowance') # _airIndex)];

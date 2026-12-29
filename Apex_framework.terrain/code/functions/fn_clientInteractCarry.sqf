@@ -104,7 +104,7 @@ if (_t isKindOf 'CAManBase') then {
 		if ((stance player) isEqualTo 'STAND') then {
 			if ((currentWeapon player) isNotEqualTo '') then {
 				player setVariable ['QS_RD_holsteredWeapon',(currentWeapon player),FALSE];
-				player action ['SwitchWeapon',player,player,100];
+				player action ['SwitchWeapon',player,player,-1];
 				uiSleep 0.1;
 			};
 			_onProgress = {

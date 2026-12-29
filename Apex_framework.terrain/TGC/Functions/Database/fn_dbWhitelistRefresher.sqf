@@ -1,60 +1,34 @@
-/*/
-File: fn_dbWhitelistRefresher.sqf
-Author:
+/*
+    Rotate through live UIDs once per five minutes. Keep the queue in join
+    order even when allPlayers changes order or a unit is replaced on respawn.
+*/
+if (!isServer || {isRemoteExecuted} || {!canSuspend}) exitWith {};
+private _interval = 300;
+private _queue = [];
+private _lastSlot = diag_tickTime;
 
-	thegamecracks
-
-Last modified:
-
-	2023/10/01 A3 2.12 by thegamecracks
-
-Description:
-
-	Periodically updates the whitelist.
-___________________________________________________________________________/*/
-
-if (!isServer || {isRemoteExecuted}) exitWith {};
-
-private _parseWhitelistsFromUsers = {
-	params ["_users"];
-	private _whitelists = [];
-	{
-		_x params ["_steam_id", "_role_s3", "_role_cas", "_role_s1", "_role_opfor", "_role_all", "_role_admin", "_role_moderator", "_role_trusted", "_role_media", "_role_curator", "_role_developer", ["_role_donator", false]];
-		if (_role_s3       ) then {_whitelists pushBack [_steam_id, "S3"]};
-		if (_role_cas      ) then {_whitelists pushBack [_steam_id, "CAS"]};
-		if (_role_s1       ) then {_whitelists pushBack [_steam_id, "S1"]};
-		if (_role_opfor    ) then {_whitelists pushBack [_steam_id, "OPFOR"]};
-		if (_role_all      ) then {_whitelists pushBack [_steam_id, "ALL"]};
-		if (_role_admin    ) then {_whitelists pushBack [_steam_id, "ADMIN"]};
-		if (_role_moderator) then {_whitelists pushBack [_steam_id, "MODERATOR"]};
-		if (_role_trusted  ) then {_whitelists pushBack [_steam_id, "TRUSTED"]};
-		if (_role_media    ) then {_whitelists pushBack [_steam_id, "MEDIA"]};
-		if (_role_curator  ) then {_whitelists pushBack [_steam_id, "CURATOR"]};
-		if (_role_developer) then {_whitelists pushBack [_steam_id, "DEVELOPER"]};
-		if (_role_donator  ) then {_whitelists pushBack [_steam_id, "DONATOR"]};
-	} forEach _users;
-	_whitelists
-};
-
-for "_i" from 0 to 1 step 0 do {
-	try {
-		private _whitelists = ["getWhitelists"] call TGC_fnc_dbQuery;
-		_whitelists = [_whitelists] call _parseWhitelistsFromUsers;
-		diag_log format ["TGC_fnc_dbWhitelistRefresher: loaded %1 whitelist entries", count _whitelists];
-		QS_whitelist_data = createHashMap;
-		{
-			_x params ["_id", "_role"];
-			QS_whitelist_data
-				getOrDefaultCall [_role, {createHashMap}, true]
-				set [_id, 1];
-		} forEach _whitelists;
-		publicVariable "QS_whitelist_data";
-		private _donators = QS_whitelist_data getOrDefault ["DONATOR",createHashMap];
-		{
-			_x setVariable ["QS_isDonator",(getPlayerUID _x) in _donators,true];
-		} forEach allPlayers;
-	} catch {
-		diag_log format ["Ignoring exception in fn_dbWhitelistRefresher.sqf: %1", _exception];
-	};
-	uiSleep QS_missionConfig_dbWhitelistRefreshInterval;
+while {QS_missionConfig_dbWhitelistEnabled} do {
+    private _players = allPlayers select {
+        isPlayer _x && {owner _x > 2} && {!(_x isKindOf "HeadlessClient_F")} && {getPlayerUID _x != ""}
+    };
+    private _uids = _players apply {getPlayerUID _x};
+    _queue = _queue select {_x in _uids};
+    _queue append (_uids - _queue);
+    if (_queue isEqualTo [] || {!TGC_db_ready}) then {
+        _lastSlot = diag_tickTime;
+        uiSleep 5;
+    } else {
+        private _spacing = _interval / count _queue;
+        private _due = _lastSlot + _spacing;
+        if (diag_tickTime >= _due) then {
+            // Never launch a burst of overdue queries after a scheduler stall.
+            _lastSlot = _due max (diag_tickTime - 0.1 * _spacing);
+            private _uid = _queue deleteAt 0;
+            _queue pushBack _uid;
+            private _unit = _players # (_uids find _uid);
+            [owner _unit, _uid, name _unit, true] spawn TGC_fnc_dbWhitelistRefreshPlayer;
+        };
+        // Recalculate for new arrivals even on a nearly empty server.
+        uiSleep (((_lastSlot + _spacing - diag_tickTime) max 0.05) min 5);
+    };
 };

@@ -3,7 +3,7 @@ Function: TGC_fnc_refreshStaffChannelAccess
 
 Description:
     Reconcile whitelist-controlled channel access. This may be called after a
-    late database whitelist response, a periodic whitelist broadcast, respawn,
+    late database whitelist response, a targeted refresh, respawn,
     or during normal player setup.
 
 Author:
@@ -13,25 +13,15 @@ Author:
 if (!hasInterface) exitWith {};
 if !(missionNamespace getVariable ["QS_client_channelAccessInitialized", false]) exitWith {};
 
-private _isStaff = (getPlayerUID player) in (["ALL"] call QS_fnc_whitelist);
-private _isDonator = (getPlayerUID player) in (["DONATOR"] call QS_fnc_whitelist);
-
-// Side remains readable by everyone, but only staff may use its VON.
-[1, [true, _isStaff]] call TGC_fnc_enableChannel;
-[] call TGC_fnc_refreshChannels;
-
-// The first custom radio channel is the Staff channel.
-if (_isStaff) then {
-    [1, 1] call QS_fnc_clientRadio;
-} else {
-    [0, 1] call QS_fnc_clientRadio;
+// Join and respawn reconcile both. A periodic change touches only its channel.
+params [["_changed", ["ALL", "DONATOR"]]];
+if ("ALL" in _changed) then {
+    private _isStaff = (getPlayerUID player) in (["ALL"] call QS_fnc_whitelist);
+    [1, [true, _isStaff || {player getUnitTrait "QS_trait_HQ"}]] call TGC_fnc_enableChannel;
+    [1] call TGC_fnc_refreshChannels;
+    [[0, 1] select _isStaff, 1] call QS_fnc_clientRadio;
 };
-
-// Donator access follows entitlement, matching the existing join behavior.
-// Removing an expired entitlement also updates the desired-channel list so a
-// later respawn cannot restore stale access.
-if (_isDonator) then {
-    [1, 9] call QS_fnc_clientRadio;
-} else {
-    [0, 9] call QS_fnc_clientRadio;
+if ("DONATOR" in _changed) then {
+    private _isDonator = (getPlayerUID player) in (["DONATOR"] call QS_fnc_whitelist);
+    [[0, 1] select _isDonator, 9] call QS_fnc_clientRadio;
 };

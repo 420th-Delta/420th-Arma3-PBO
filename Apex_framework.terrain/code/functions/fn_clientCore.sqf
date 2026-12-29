@@ -79,7 +79,7 @@ private [
 	'_QS_module_opsec_memArrayMission','_QS_module_opsec_memArrayTitles','_QS_module_opsec_memArrayTitlesMission','_QS_module_opsec_rsctitles',
 	'_QS_module_opsec_rsctitles_delay','_QS_module_opsec_rsctitles_checkDelay','_QS_module_opsec_rsctitlesMission_delay','_QS_module_opsec_rsctitlesMission_checkDelay','_QS_module_opsec_rsctitlesMission',
 	'_QS_module_opsec_memArrayMission_delay','_QS_module_opsec_memArrayMission_checkDelay','_QS_module_opsec_memoryMission',
-	'_QS_module_opsec_memCheck_WorkingArray','_QS_uiTime','_QS_isAdmin',
+	'_QS_module_opsec_memCheck_WorkingArray','_QS_uiTime',
 	'_QS_action_activateVehicle','_QS_action_activateVehicle_text','_QS_action_activateVehicle_array','_QS_interaction_activateVehicle','_QS_cursorIntersections',
 	'_QS_action_unloadCargo','_QS_action_unloadCargo_text','_QS_action_unloadCargo_array','_QS_interaction_unloadCargo','_QS_action_unloadCargo_vTypes','_QS_action_unloadCargo_cargoTypes',
 	'_QS_action_unloadCargo_validated','_QS_action_unloadCargo_vehicle','_nearUnloadCargoVehicles','_QS_interaction_load2','_object','_QS_action_huronContainer','_QS_action_huronContainer_text',
@@ -170,7 +170,6 @@ _QS_fpsAvgSamples = 60;
 _QS_fpsDelay = 0.5;
 _QS_fpsCheckDelay = _timeNow + _QS_fpsDelay;
 _QS_terminalVelocity = [10e10,10e14,10e18];
-_QS_isAdmin = _puid in (['ALL'] call (missionNamespace getVariable ['QS_fnc_whitelist',{[]}]));
 _QS_helmetCam_helperType = 'sign_sphere10cm_f';
 private _attachedObjects = attachedObjects player;
 private _nearServices = [];
@@ -194,7 +193,7 @@ private _laserBatteryClasses = qs_core_classnames_laserbatteries;
 private _recoveryVehicleTypes = ['crv',0] call QS_data_listVehicles;
 
 _fn_inString = missionNamespace getVariable 'QS_fnc_inString';
-if (_QS_isAdmin) then {
+if (call TGC_fnc_isStaff) then {
 	{
 		_x setMarkerAlphaLocal 0.5;
 	} forEach [
@@ -1129,7 +1128,7 @@ if (!((uiNamespace getVariable ['BIS_shownChat',TRUE]) isEqualType TRUE)) exitWi
 			profileNameSteam,
 			(getPlayerUID player),
 			2,
-			(format ['Anti-Hack * BIS_shownChat : %1',(uiNamespace getVariable 'BIS_shownChat'),2]),
+			(format ['Anti-Hack * BIS_shownChat : %1',(uiNamespace getVariable 'BIS_shownChat')]),
 			player,
 			productVersion
 		]
@@ -1156,7 +1155,7 @@ if (_QS_module_opsec) then {
 	_QS_module_opsec_iguiDisplays = TRUE && _QS_productVersionSync;				/*/ check memory editing of igui displays/*/
 	_QS_module_opsec_rsctitles = TRUE && _QS_productVersionSync;				/*/ check memory editing of titles /*/
 	_QS_module_opsec_rsctitlesMission = TRUE;									/*/ check memory editing of titles (mission)/*/
-	_QS_module_opsec_hints = TRUE && (!(_puid in (['ALL'] call (missionNamespace getVariable 'QS_fnc_whitelist'))));
+	_QS_module_opsec_hints = TRUE;
 	_QS_module_opsec_detected = 0;
 	_detected = '';
 	_QS_module_opsec_chatIntercept_IDD = 24;
@@ -1329,20 +1328,7 @@ if (_QS_module_opsec) then {
 	};
 	_opsec_actionWhitelist = [] call (missionNamespace getVariable 'QS_data_actions');
 	_QS_module_opsec_displays_default = ['Display #0','Display #8','Display #18','Display #70','Display #46','Display #12','Display #313'];
-	if (_puid in (['DEVELOPER'] call (missionNamespace getVariable 'QS_fnc_whitelist'))) then {
-		{
-			_QS_module_opsec_displays_default pushBack _x;
-		} forEach [
-			'Display #15000'
-		];
-	};
-	if (_puid in (['CURATOR'] call (missionNamespace getVariable 'QS_fnc_whitelist'))) then {
-		{
-			_QS_module_opsec_displays_default pushBack _x;
-		} forEach [
-			'Display #312'
-		];
-	};
+	// Developer and curator displays are checked against current roles below.
 	_QS_module_opsec_displays = [
 		['BIS_fnc_arsenal_display','RscDisplayArsenal',0],
 		[3030,'BIS_configviewer_display',0],
@@ -1541,22 +1527,13 @@ _baseMarkers = ['markers_base_hide_1'] call QS_data_listOther;
 	};
 };
 player setVariable ['BIS_dg_ini',TRUE,TRUE];
-[''] call (missionNamespace getVariable 'QS_fnc_clientSetUnitInsignia');
+if !(_puid in (['S3'] call QS_fnc_whitelist)) then {
+	[''] call (missionNamespace getVariable 'QS_fnc_clientSetUnitInsignia');
+};
 //player setVariable ['QS_clientOwner',clientOwner,TRUE];
-if (_puid in (['CURATOR'] call (missionNamespace getVariable 'QS_fnc_whitelist'))) then {
-	0 spawn {
-		scriptName 'QS - Connect to Curator';
-		[27,player,(getPlayerUID player),clientOwner] remoteExec ['QS_fnc_remoteExec',2,FALSE];
-		uiSleep 10;
-		if (isNull (getAssignedCuratorLogic player)) then {
-			for '_x' from 0 to 2 step 1 do {
-				if (!isNull (getAssignedCuratorLogic player)) exitWith {};
-				[27,player,(getPlayerUID player),clientOwner] remoteExec ['QS_fnc_remoteExec',2,FALSE];
-				uiSleep 5;
-			};
-			if (isNull (getAssignedCuratorLogic player)) exitWith {systemChat (localize 'STR_QS_Chat_087');};
-		};
-	};
+missionNamespace setVariable ['TGC_curatorAccessReady',TRUE];
+if (_puid in (['CURATOR'] call QS_fnc_whitelist)) then {
+	[] call TGC_fnc_refreshCuratorAccess;
 };
 if ((damage player) isNotEqualTo 0) then {
 	player setDamage [0,FALSE];
@@ -4822,7 +4799,7 @@ for '_z' from 0 to 1 step 0 do {
 				};
 				_QS_clientDynamicGroups_checkDelay = _timeNow + _QS_clientDynamicGroups_delay;
 			} else {
-				if (_QS_isAdmin && {_groupLocking}) then {
+				if (_groupLocking && {_puid in (['ALL'] call _fn_uidStaff)}) then {
 					{
 						if (
 							(_x getVariable [_QS_joinGroup_privateVar,_false]) &&
@@ -5065,7 +5042,7 @@ for '_z' from 0 to 1 step 0 do {
 		// AFK timeouts apply at every player count.
 		if (_QS_pilotBabysitter) then {
 			if ((_QS_uiTime - _QS_afkTimer) >= (uiNamespace getVariable ['QS_client_afkTimeout',-1])) then {
-				if (!(_QS_isAdmin)) then {
+				if (!(_puid in (['ALL'] call _fn_uidStaff))) then {
 					if (_afkRoleState isNotEqualTo (localNamespace getVariable ['QS_roleAccepted',[]])) exitWith {};
 					if (_pilotAfkTimeout > 0) exitWith {
 						if ((_QS_uiTime >= _pilotAfkRetryAt) && {(_afkRoleState # 0) isEqualTo player} && {alive player}) then {
@@ -5862,7 +5839,7 @@ for '_z' from 0 to 1 step 0 do {
 						uiSleep 0.05;
 					};
 				};
-				if (_QS_module_opsec_hints) then {
+				if (_QS_module_opsec_hints && {!(_puid in (['ALL'] call _fn_uidStaff))}) then {
 					_display = uiNamespace getVariable ['QS_hint_display_1',_dNull];
 					if (!isNull _display) then {
 						_ahHintText = toLower (ctrlText (_display displayCtrl 101));
@@ -6358,7 +6335,7 @@ for '_z' from 0 to 1 step 0 do {
 				[''] call _fn_hint;
 			};
 		};
-		if (_QS_module_opsec_hints) then {
+		if (_QS_module_opsec_hints && {!(_puid in (['ALL'] call _fn_uidStaff))}) then {
 			_display = uiNamespace getVariable ['QS_hint_display_1',_dNull];
 			if (!isNull _display) then {
 				_ahHintText = toLower (ctrlText (_display displayCtrl 101));

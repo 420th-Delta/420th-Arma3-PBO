@@ -21,7 +21,7 @@ params ['_type','_channel',['_unit',player]];
 if (_type isEqualTo 0) then {
 	if (_channel in (missionNamespace getVariable 'QS_client_radioChannels')) then {
 		_channel radioChannelRemove [_unit];
-		if (currentChannel > 5) then {
+		if (currentChannel isEqualTo (_channel + 5)) then {
 			setCurrentChannel 5;
 		};
 		diag_log format ['***** RADIO ***** Removed from channel %1',_channel];

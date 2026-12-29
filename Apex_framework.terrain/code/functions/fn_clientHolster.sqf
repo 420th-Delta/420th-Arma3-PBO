@@ -27,7 +27,7 @@ if (
 	_cameraOn setVariable ['QS_RD_holstering',diag_tickTime + 1];
 	if ((currentWeapon _cameraOn) isNotEqualTo '') then {
 		_cameraOn setVariable ['QS_RD_holsteredWeapon',(currentWeapon _cameraOn),FALSE];
-		_cameraOn action ['SwitchWeapon',_cameraOn,_cameraOn,100];
+		_cameraOn action ['SwitchWeapon',_cameraOn,_cameraOn,-1];
 	} else {
 		if ((_cameraOn getVariable ['QS_RD_holsteredWeapon','']) isNotEqualTo '') then {
 			_cameraOn selectWeapon (_cameraOn getVariable ['QS_RD_holsteredWeapon',(primaryWeapon _cameraOn)]);
