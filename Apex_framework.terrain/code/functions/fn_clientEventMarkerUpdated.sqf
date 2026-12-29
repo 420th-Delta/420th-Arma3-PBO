@@ -24,12 +24,13 @@ if (
 	{((markerText _marker) isNotEqualTo '')} &&
 	{(isLocalized (markerText _marker))}
 ) then {
-	_marker setMarkerTextLocal (localize _markerText);
+	_marker setMarkerTextLocal (localize (markerText _marker));
 };
 if (
 	(!_local) &&
 	{(_marker in ['QS_marker_fpsMarker','QS_marker_curators'])} &&
-	{((markerAlpha _marker) < 0.5)}
+	{((markerAlpha _marker) < 0.5)} &&
+	{call TGC_fnc_isStaff}
 ) then {
 	_marker setMarkerAlphaLocal 0.5;
 };

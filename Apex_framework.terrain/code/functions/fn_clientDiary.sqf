@@ -63,7 +63,7 @@ player createDiaryRecord [
 	'QS_diary_radio',
 	[
 		localize 'STR_QS_Diary_018',
-		format ['%1<br/><br/>%2<br/><br/>',localize 'STR_QS_Diary_019',localize 'STR_QS_Diary_020',localize 'STR_QS_Diary_021']
+		format ['%1<br/><br/>%2<br/><br/>',localize 'STR_QS_Diary_019',localize 'STR_QS_Diary_020']
 	]
 ];
 player createDiaryRecord [
@@ -193,7 +193,7 @@ player createDiaryRecord [
 	'QS_diary_leaderboards',
 	[
 		localize 'STR_QS_Diary_078',
-		format ['%1<br/><br/>%2<br/><br/>Gitmo is marked on your map at base.',localize 'STR_QS_Diary_079',localize 'STR_QS_Diary_080',localize 'STR_QS_Diary_081']
+		format ['%1<br/><br/>%2<br/><br/>Gitmo is marked on your map at base.',localize 'STR_QS_Diary_079',localize 'STR_QS_Diary_080']
 	]
 ];
 player createDiaryRecord [
@@ -353,47 +353,8 @@ player createDiaryRecord [
 		])
 	]
 ];
-if ((getPlayerUID player) in (['ALL'] call (missionNamespace getVariable 'QS_fnc_whitelist'))) then {
-	player createDiaryRecord [
-		'QS_diary_hotkeys',
-		[
-			localize 'STR_QS_Diary_116',
-			format ['
-			<br/>%1 - [Shift]+[F2]
-			<br/>%2 - [Shift]+[F2]
-			',localize 'STR_QS_Diary_117',localize 'STR_QS_Diary_118']
-		]
-	];
-};
-if ((getPlayerUID player) in (['CURATOR'] call (missionNamespace getVariable 'QS_fnc_whitelist'))) then {
-	player createDiaryRecord [
-		'QS_diary_hotkeys',
-		[
-			localize 'STR_QS_Diary_119',
-			format ['
-			<br/>%1 - [Shift]+[F3]
-			<br/>%2 - [Numpad 1]
-			<br/>%3 - [Numpad 2]
-			<br/>%4 - [Numpad 3]
-			<br/>%5 - [Numpad 4]
-			<br/>%6 - [Numpad 6]
-			<br/>%7 - [Numpad 7]
-			<br/>%8 - [Numpad 8]
-			<br/>%9 - [Numpad 9]
-			',
-			localize 'STR_QS_Diary_120',
-			localize 'STR_QS_Diary_121',
-			localize 'STR_QS_Diary_122',
-			localize 'STR_QS_Diary_123',
-			localize 'STR_QS_Diary_124',
-			localize 'STR_QS_Diary_125',
-			localize 'STR_QS_Diary_126',
-			localize 'STR_QS_Diary_127',
-			localize 'STR_QS_Diary_128'
-			]
-		]
-	];
-};
+TGC_whitelistDiaryReady = TRUE;
+[] call TGC_fnc_refreshWhitelistDiary;
 
 /*/ Enable or change this if you like
 player createDiaryRecord [

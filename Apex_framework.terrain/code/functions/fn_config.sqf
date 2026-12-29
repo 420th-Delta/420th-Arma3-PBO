@@ -166,10 +166,15 @@ if (_has_extDB3) then {
 missionNamespace setVariable ['QS_server_isUsingDB',_extDB3_ready,FALSE];
 missionNamespace setVariable ['TGC_db_ready',_extDB3_ready,FALSE];
 
-if (_extDB3_ready && QS_missionConfig_dbWhitelistEnabled) then {
+// Publish the effective mode so clients wait for DB roles only when in use.
+missionNamespace setVariable ['QS_missionConfig_dbWhitelistEnabled',_extDB3_ready && QS_missionConfig_dbWhitelistEnabled,TRUE];
+if (QS_missionConfig_dbWhitelistEnabled) then {
 	diag_log "Database whitelisting enabled";
 	QS_fnc_whitelist = compileFinal "call TGC_fnc_dbWhitelist";
 	[] call TGC_fnc_dbWhitelistInit;
+	if (scriptDone (missionNamespace getVariable ['TGC_dbWhitelistWorker',scriptNull])) then {
+		TGC_dbWhitelistWorker = [] spawn TGC_fnc_dbWhitelistRefresher;
+	};
 } else {
 	diag_log "Database whitelisting disabled, using whitelist.sqf";
 	QS_fnc_whitelist = compileScript ['@Apex_cfg\whitelist.sqf',TRUE];

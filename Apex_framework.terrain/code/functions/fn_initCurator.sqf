@@ -45,6 +45,10 @@ if (_type isEqualTo 0) then {
 	[_module,'Init'] call (missionNamespace getVariable 'BIS_fnc_moduleInit');
 	sleep 3;
 	for '_x' from 0 to 1 step 0 do {
+		if (isNull _module || {isNull _client} || {getPlayerUID _client isNotEqualTo _puid} || {!(_puid in (['CURATOR'] call QS_fnc_whitelist))}) exitWith {
+			deleteVehicle _module;
+			deleteGroup _logicGrp;
+		};
 		_client assignCurator _module;
 		if ((getAssignedCuratorUnit _module) isEqualTo _client) exitWith {
 			[1,_module] remoteExec ['QS_fnc_initCurator',_cid,FALSE];
@@ -52,6 +56,7 @@ if (_type isEqualTo 0) then {
 		if ((isNull _module) || (isNull _client)) exitWith {};
 		sleep 2;
 	};
+	if (isNull _module) exitWith {};
 	_module addEventHandler [
 		'Local',
 		{
@@ -275,6 +280,7 @@ if (_type isEqualTo 1) then {
 					5,
 					FALSE
 				];
+				TGC_curatorLaptopActions = [_actionID,_actionID2,_actionID3];
 				_laptop setUserActionText [_actionID3,((_laptop actionParams _actionID3) # 0),(format ["<t size='3'>%1</t>",((_laptop actionParams _actionID3) # 0)])];
 			};
 		};
@@ -307,6 +313,7 @@ if (_type isEqualTo 1) then {
 		_fn_AIHandleUnit = missionNamespace getVariable 'QS_fnc_AIHandleUnit';
 		for '_z' from 0 to 1 step 0 do {
 			uiSleep 1;
+			if (isNull _module || {!((getPlayerUID player) in (['CURATOR'] call QS_fnc_whitelist))}) exitWith {};
 			_allPlayersCount = count allPlayers;
 			_diag_fps = diag_fps;
 			_serverTime = serverTime;

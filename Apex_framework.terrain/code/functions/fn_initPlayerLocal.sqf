@@ -65,31 +65,31 @@ if (missionNamespace getVariable ['QS_missionConfig_dbWhitelistEnabled',false]) 
 };
 private _isAdmin = (getPlayerUID player) in (['ALL'] call (missionNamespace getVariable 'QS_fnc_whitelist'));
 private _isDonator = (getPlayerUID player) in (['DONATOR'] call (missionNamespace getVariable 'QS_fnc_whitelist'));
-if (_isAdmin) then {
-	_code = {
-		params ['','','','_array'];
-		_array params ['_object','_action'];
-		private _n = name _object;
-		private _text = '';
-		private _val = 9;
-		if (_action isEqualTo 'KICK') then {_val = 9;};
-		if (_action isEqualTo 'BAN') then {_val = 10;};
-		if (!isNull _object) then {
-			[42,[_object,_val,player]] remoteExec ['QS_fnc_remoteExec',2,FALSE];
-			{
-				player removeAction _x;
-			} count (missionNamespace getVariable 'QS_kiddieActions');
-			missionNamespace setVariable ['QS_kiddieActions',[],FALSE];
-			systemChat format ['%1 %2',(str _n),localize 'STR_QS_Chat_135'];
-			_text = format ['%1 %2',(str _n),localize 'STR_QS_Hints_124'];
-			(missionNamespace getVariable 'QS_managed_hints') pushBack [3,FALSE,7.5,-1,_text,[],-1];
-		} else {
-			systemChat (localize 'STR_QS_Chat_136');
-			(missionNamespace getVariable 'QS_managed_hints') pushBack [3,FALSE,7.5,-1,localize 'STR_QS_Hints_125',[],-1];
-		};	
+// A late grant must be able to use this action. Recheck permission on use.
+private _ejectSuspect = {
+	if (!call TGC_fnc_isStaff) exitWith {};
+	params ['','','','_array'];
+	_array params ['_object','_action'];
+	private _n = name _object;
+	private _text = '';
+	private _val = 9;
+	if (_action isEqualTo 'KICK') then {_val = 9;};
+	if (_action isEqualTo 'BAN') then {_val = 10;};
+	if (!isNull _object) then {
+		[42,[_object,_val,player]] remoteExec ['QS_fnc_remoteExec',2,FALSE];
+		{
+			player removeAction _x;
+		} count (missionNamespace getVariable 'QS_kiddieActions');
+		missionNamespace setVariable ['QS_kiddieActions',[],FALSE];
+		systemChat format ['%1 %2',(str _n),localize 'STR_QS_Chat_135'];
+		_text = format ['%1 %2',(str _n),localize 'STR_QS_Hints_124'];
+		(missionNamespace getVariable 'QS_managed_hints') pushBack [3,FALSE,7.5,-1,_text,[],-1];
+	} else {
+		systemChat (localize 'STR_QS_Chat_136');
+		(missionNamespace getVariable 'QS_managed_hints') pushBack [3,FALSE,7.5,-1,localize 'STR_QS_Hints_125',[],-1];
 	};
-	missionNamespace setVariable ['QS_fnc_actionEjectSuspect',compileFinal _code,FALSE];
 };
+missionNamespace setVariable ['QS_fnc_actionEjectSuspect',compileFinal _ejectSuspect,FALSE];
 setPlayerRespawnTime 3;
 
 /*/=========================== PLAYER JOIN TOKEN/*/
@@ -634,37 +634,9 @@ QS_ui_releaseActions = [
 
 0 spawn {
 	uiSleep 1;
-	if ((getPlayerUID player) in (['S3'] call (missionNamespace getVariable 'QS_fnc_whitelist'))) then {
-		// Insignia
-		if (
-			(!isNil {missionProfileNamespace getVariable 'QS_ClientUnitInsignia2'}) &&
-			{((missionProfileNamespace getVariable 'QS_ClientUnitInsignia2') isEqualType '')} &&
-			{((missionProfileNamespace getVariable 'QS_ClientUnitInsignia2') isNotEqualTo '')}
-		) then {
-			player setVariable ['QS_ClientUnitInsignia2',(missionProfileNamespace getVariable 'QS_ClientUnitInsignia2'),FALSE];
-			[(missionProfileNamespace getVariable 'QS_ClientUnitInsignia2')] call (missionNamespace getVariable 'QS_fnc_clientSetUnitInsignia');
-		};
-		// Uniform
-		
-		if (
-			(!isNil {missionProfileNamespace getVariable 'QS_ClientUTexture2'}) &&
-			{((missionProfileNamespace getVariable 'QS_ClientUTexture2') isEqualType '')} &&
-			{((missionProfileNamespace getVariable 'QS_ClientUTexture2') isNotEqualTo '')} &&
-			{(!isNil {missionProfileNamespace getVariable 'QS_ClientUTexture2_Uniforms2'})} &&
-			{((missionProfileNamespace getVariable 'QS_ClientUTexture2_Uniforms2') isEqualType [])} &&
-			{((missionProfileNamespace getVariable 'QS_ClientUTexture2_Uniforms2') isNotEqualTo [])} &&
-			{((uniform player) in (missionProfileNamespace getVariable 'QS_ClientUTexture2_Uniforms2'))}
-		) then {
-			player setObjectTextureGlobal [0,(missionProfileNamespace getVariable 'QS_ClientUTexture2')];
-			player setVariable ['QS_ClientUTexture2',(missionProfileNamespace getVariable 'QS_ClientUTexture2'),FALSE];
-			player setVariable ['QS_ClientUTexture2_Uniforms2',(missionProfileNamespace getVariable 'QS_ClientUTexture2_Uniforms2'),FALSE];
-			if ((vest player) isNotEqualTo '') then {
-			
-			};
-			if ((backpack player) isNotEqualTo '') then {
-			
-			};
-		};
+	TGC_supporterCosmeticsReady = TRUE;
+	if ((getPlayerUID player) in (['S3'] call QS_fnc_whitelist)) then {
+		[] call TGC_fnc_refreshSupporterCosmetics;
 	};
 };
 private _itemToRemove = '';

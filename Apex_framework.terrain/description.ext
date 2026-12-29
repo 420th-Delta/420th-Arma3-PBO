@@ -868,6 +868,14 @@ class CfgFunctions {
             class dbStrip {};
             class dbWhitelist {};
             class dbWhitelistInit { postInit = 1; };
+            class dbWhitelistRequest {};
+            class dbWhitelistRefreshPlayer {};
+            class dbWhitelistRefresher {};
+            class dbWhitelistSetRoles {};
+            class dbWhitelistClientUpdate {};
+            class refreshCuratorAccess {};
+            class refreshSupporterCosmetics {};
+            class refreshWhitelistDiary {};
         };
         class Drones {
             file = "TGC\Functions\Drones";

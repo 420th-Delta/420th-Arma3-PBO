@@ -13,4 +13,8 @@ Description:
 	Get Supporter Level
 __________________________________________________________*/
 
+// A delayed login reply may contain an older level than the whitelist.
+if (missionNamespace getVariable ['TGC_dbWhitelistReceived',FALSE]) exitWith {
+	[0,2] select ((getPlayerUID player) in (['S3'] call QS_fnc_whitelist))
+};
 (player getVariable ['QS_ClientSupporterLevel',0])
