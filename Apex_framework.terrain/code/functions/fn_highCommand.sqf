@@ -468,7 +468,7 @@ for '_x' from 0 to 1 step 0 do {
 		setGroupIconsVisible [FALSE,FALSE];
 		setGroupIconsSelectable FALSE;
 		disableRemoteSensors TRUE;
-		[1,[TRUE,FALSE]] call TGC_fnc_enableChannel;
+		[1,[TRUE,call TGC_fnc_isStaff]] call TGC_fnc_enableChannel;
 		[] call TGC_fnc_refreshChannels;
 		(group player) setGroupIDGlobal [(format ['%1',profileName])];
 	};

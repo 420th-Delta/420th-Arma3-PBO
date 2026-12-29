@@ -374,17 +374,22 @@ if ((typeOf _entity) isEqualTo 'B_Heli_Light_01_F') then {
 if ((typeOf _entity) in [
 	'B_CTRG_Heli_Transport_01_Assault_F',
 	'B_CTRG_Heli_Transport_01_Assault_sand_F',
-	'B_CTRG_Heli_Transport_01_Assault_tropic_F'
-]) then {
-	_entity animateSource ['hide_benchesfront',0,TRUE];
-};
-if ((typeOf _entity) in [
+	'B_CTRG_Heli_Transport_01_Assault_tropic_F',
 	'B_CTRG_Heli_Transport_01_DAP_F',
 	'B_CTRG_Heli_Transport_01_DAP_sand_F',
 	'B_CTRG_Heli_Transport_01_DAP_tropic_F'
 ]) then {
-	_entity animateSource ['hide_benchesfront',0,TRUE];
-	_entity animateSource ['hide_benchesback',0,TRUE];
+	// vSetup enables vehicle loading. Use the cabin for passengers instead.
+	_entity animateSource ['Hide_BenchesFront',0,TRUE];
+	_entity animateSource ['Hide_BenchesBack',0,TRUE];
+	_entity enableVehicleCargo FALSE;
+	// DAP and Assault use different cargo indices. Leave the side seats alone.
+	{
+		_entity lockCargo [_x,FALSE];
+	} forEach (
+		(getArray (_entityConfig >> 'AnimationSources' >> 'Hide_BenchesFront' >> 'lockCargo')) +
+		(getArray (_entityConfig >> 'AnimationSources' >> 'Hide_BenchesBack' >> 'lockCargo'))
+	);
 };
 if (
 	_isLogisticsContainer &&

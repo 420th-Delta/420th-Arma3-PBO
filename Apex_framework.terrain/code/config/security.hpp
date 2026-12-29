@@ -206,7 +206,7 @@ class CfgRemoteExec {
 		class BIS_fnc_objectVar {};
 		class BIS_fnc_playSound {allowedTargets = 1;};
 		class BIS_fnc_sayMessage {allowedTargets = 1;};
-		class BIS_fnc_setCustomSoundController {};
+		class BIS_fnc_setCustomSoundController {jip = 1;}; // Vanilla siren actions use a per-vehicle JIP ID.
 		class BIS_fnc_setDate {};	// zeus (risky)
 		class BIS_fnc_setIdentity {};
 		class BIS_fnc_setTask {jip = 1;};

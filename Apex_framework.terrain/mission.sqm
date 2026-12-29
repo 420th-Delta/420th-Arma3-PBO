@@ -16,14 +16,14 @@ class EditorData
 	};
 	class LayerIndexProvider
 	{
-		nextID=5101;
+		nextID=5190;
 	};
 	class Camera
 	{
-		pos[]={14626.268,45.401432,16774.053};
-		dir[]={-0.2952356,-0.63596827,-0.71306074};
-		up[]={-0.24329647,0.77169687,-0.58761734};
-		aside[]={-0.92397386,-3.5227276e-07,0.38256347};
+		pos[]={15241.604,50.844654,16692.641};
+		dir[]={0.25417113,-0.84245288,0.47513503};
+		up[]={0.39738148,0.53876609,0.74284607};
+		aside[]={0.88180161,1.6530976e-07,-0.47171685};
 	};
 };
 binarizationWanted=0;
@@ -11877,8 +11877,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3254;
 			type="Land_LampStreet_02_double_F";
@@ -11925,8 +11923,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3255;
 			type="Land_LampStreet_02_double_F";
@@ -11973,8 +11969,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3257;
 			type="Land_LampStreet_02_double_F";
@@ -12021,8 +12015,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3258;
 			type="Land_LampStreet_02_double_F";
@@ -12069,8 +12061,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3261;
 			type="Land_LampStreet_02_double_F";
@@ -12117,8 +12107,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3262;
 			type="Land_LampStreet_02_double_F";
@@ -12165,8 +12153,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3263;
 			type="Land_LampStreet_02_double_F";
@@ -12214,8 +12200,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3264;
 			type="Land_LampStreet_02_double_F";
@@ -12262,8 +12246,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3265;
 			type="Land_LampStreet_02_double_F";
@@ -12297,8 +12279,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3266;
 			type="Land_LampStreet_02_double_F";
@@ -12333,8 +12313,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3267;
 			type="Land_LampStreet_02_double_F";
@@ -12380,8 +12358,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3268;
 			type="Land_LampStreet_02_triple_F";
@@ -12427,8 +12403,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3269;
 			type="Land_LampStreet_02_triple_F";
@@ -12476,8 +12450,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3271;
 			type="Land_LampStreet_02_F";
@@ -12524,8 +12496,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3272;
 			type="Land_LampStreet_02_F";
@@ -12573,8 +12543,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3273;
 			type="Land_LampStreet_02_F";
@@ -12622,8 +12590,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3275;
 			type="Land_LampStreet_02_F";
@@ -12671,8 +12637,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3276;
 			type="Land_LampStreet_02_F";
@@ -12707,8 +12671,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3277;
 			type="Land_LampStreet_02_F";
@@ -14012,8 +13974,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=3270;
 			type="Land_LampStreet_02_F";
@@ -14522,8 +14482,6 @@ class Mission
 			flags=1;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=5173;
 			type="Land_LampStreet_02_double_F";
@@ -14558,8 +14516,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=5177;
 			type="Land_LampStreet_02_triple_F";
@@ -14593,8 +14549,6 @@ class Mission
 			flags=1;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=5178;
 			type="Land_LampStreet_02_double_F";
@@ -14645,8 +14599,6 @@ class Mission
 			flags=1;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=5180;
 			type="Land_LampStreet_02_double_F";
@@ -14680,8 +14632,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=5182;
 			type="Land_LampStreet_F";
@@ -14715,8 +14665,6 @@ class Mission
 			flags=5;
 			class Attributes
 			{
-				createAsLocalObject=1;
-				disableSimulation=1;
 			};
 			id=5183;
 			type="Land_LampStreet_F";
@@ -141839,8 +141787,6 @@ class Mission
 					side="Empty";
 					class Attributes
 					{
-						createAsLocalObject=1;
-						disableSimulation=1;
 					};
 					id=13680;
 					type="Land_TentLamp_01_suspended_F";
@@ -141874,8 +141820,6 @@ class Mission
 					side="Empty";
 					class Attributes
 					{
-						createAsLocalObject=1;
-						disableSimulation=1;
 					};
 					id=13681;
 					type="Land_TentLamp_01_suspended_F";
@@ -141909,8 +141853,6 @@ class Mission
 					side="Empty";
 					class Attributes
 					{
-						createAsLocalObject=1;
-						disableSimulation=1;
 					};
 					id=13682;
 					type="Land_TentLamp_01_suspended_F";
@@ -143890,8 +143832,6 @@ class Mission
 					side="Empty";
 					class Attributes
 					{
-						createAsLocalObject=1;
-						disableSimulation=1;
 					};
 					id=13739;
 					type="Land_TentLamp_01_suspended_F";
@@ -145129,7 +145069,7 @@ class Mission
 					alpha=0.5042358;
 					a=0.75;
 					b=0.75;
-					angle=40.30299;
+					angle=40.302986;
 					id=13794;
 					atlOffset=-0.00018692017;
 				};
@@ -145546,7 +145486,7 @@ class Mission
 					alpha=0.49576423;
 					a=0.5;
 					b=0.5;
-					angle=345.18689;
+					angle=345.18686;
 					id=13790;
 					atlOffset=-7.6293945e-05;
 				};

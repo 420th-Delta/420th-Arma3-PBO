@@ -64,7 +64,7 @@ if (
 if (_key in (actionKeys 'PushToTalk')) then {
 	if (currentChannel isNotEqualTo 5) then {
 		if ((_player getSlotItemName 611) isNotEqualTo '') then {
-			private _isAdmin = (getPlayerUID _player) in (['ALL'] call (missionNamespace getVariable 'QS_fnc_whitelist'));
+			private _isAdmin = call TGC_fnc_isStaff;
 			if (currentChannel isEqualTo 6 && {!_isAdmin}) exitWith {
 				setCurrentChannel 5;
 				50 cutText [localize 'STR_QS_420th_staff_only_channel','PLAIN DOWN'];
@@ -99,7 +99,10 @@ if (_key in (actionKeys 'PushToTalk')) then {
 	};
 };
 if (_key in (actionKeys 'PushToTalkSide')) then {
-	if (!(_player getUnitTrait 'QS_trait_HQ')) then {
+	if (
+		((_player getSlotItemName 611) isEqualTo '') ||
+		{!(_player getUnitTrait 'QS_trait_HQ') && {!call TGC_fnc_isStaff}}
+	) then {
 		_c = TRUE;
 	};
 };

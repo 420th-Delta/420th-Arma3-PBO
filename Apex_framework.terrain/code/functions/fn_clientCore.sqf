@@ -5317,16 +5317,18 @@ for '_z' from 0 to 1 step 0 do {
 				_QS_module_radioChannelManager_checkDelay = _timeNow + _QS_module_radioChannelManager_delay;
 			};
 		};
+		// The whitelist can arrive after clientCore starts or change mid-session.
+		// Check it only when a restricted transmission needs a staff decision.
 		if (
 			((getPlayerChannel _QS_player) in [0,1]) &&
-			{(!_QS_isAdmin)}
+			{!call TGC_fnc_isStaff}
 		) then {
 			setCurrentChannel 5;
 		};
 		if (
 			(currentChannel isEqualTo 6) &&
 			{(!isNull (findDisplay 55))} &&
-			{(!_QS_isAdmin)}
+			{!call TGC_fnc_isStaff}
 		) then {
 			50 cutText [localize 'STR_QS_Text_032','PLAIN DOWN'];
 			setCurrentChannel 5;
@@ -5336,7 +5338,7 @@ for '_z' from 0 to 1 step 0 do {
 			{(currentChannel isEqualTo 7)} &&
 			{(!isNull (findDisplay 55))} &&
 			{((['QS_trait_pilot','uavhacker','QS_trait_HQ','QS_trait_fighterPilot','QS_trait_CAS','QS_trait_JTAC'] findIf { _QS_player getUnitTrait _x }) isEqualTo -1)} &&
-			{(!_QS_isAdmin)}
+			{!call TGC_fnc_isStaff}
 		) then {
 			// TO DO: cutText message here for why channel switched?
 			setCurrentChannel 5;

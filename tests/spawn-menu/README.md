@@ -76,6 +76,29 @@ Remove each spawned vehicle before the next request.
 | Supply crate directly above the spawn point at 9.9 m, then exactly 10 m altitude | Blocked at 9.9 m; succeeds at 10 m. |
 | Living vehicle below 10 m altitude but more than 5 m horizontally from the spawn point | Spawn succeeds. |
 
+## MH-80 bench boarding
+
+Spawn fresh DAP and Assault helicopters in black, sand and tropic. Before
+taking ownership, aim at each empty helicopter and run this locally in the
+debug console. Expect `[0,0,false,[]]` for both bench phases, vehicle loading
+and the list of locked bench positions.
+
+```sqf
+private _v = cursorObject;
+private _seats = if (_v isKindOf 'Heli_Transport_01_DAP_base_F') then {
+    [2,3,4,5,6,7,8,9]
+} else {
+    [0,1,2,3,4,5,6,7]
+};
+[_v animationSourcePhase 'Hide_BenchesFront', _v animationSourcePhase 'Hide_BenchesBack',
+ vehicleCargoEnabled _v, _seats select {_v lockedCargo _x}]
+```
+
+Board both rows using normal passenger actions. Confirm the side positions
+remain available separately. Have the pilot take ownership and toggle the
+passenger lock on and off. A second player should be able to board the
+benches again after the pilot unlocks them.
+
 ## Shared artillery limit acceptance checks
 
 The restricted classes are `B_MBT_01_arty_F`, `B_MBT_01_mlrs_F`,
