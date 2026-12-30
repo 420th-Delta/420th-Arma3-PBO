@@ -441,6 +441,7 @@ class CfgFunctions {
 			class clientProjectileEventHitPart {file = "code\functions\fn_clientProjectileEventHitPart.sqf";};
 			class clientProjectileMapIcons {file = "code\functions\fn_clientProjectileMapIcons.sqf";};
 			class clientProjectileManager {file = "code\functions\fn_clientProjectileManager.sqf";};
+			class clientProtectEjection {file = "code\functions\fn_clientProtectEjection.sqf";};
 			class clientRadio {file = "code\functions\fn_clientRadio.sqf";};
 			class clientRepackMagazines {file = "code\functions\fn_clientRepackMagazines.sqf";};
 			class clientRequestMedevac {file = "code\functions\fn_clientRequestMedevac.sqf";};
