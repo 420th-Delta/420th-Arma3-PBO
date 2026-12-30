@@ -15,15 +15,14 @@ disableSerialization;
 params [
     ["_playerName", "Unknown Player", [""]],
     ["_uid", "", [""]],
-    ["_stats", [], [[]]]
+    ["_stats", [], [[]]],
+    ["_fromSearch", false, [false]]
 ];
 
-if (dialog) exitWith {
+if (dialog && {!_fromSearch}) exitWith {
     systemChat "Close the current menu before opening a Player Profile.";
 };
-if !(createDialog "RscDisplayEmpty") exitWith {};
-
-private _display = findDisplay -1;
+private _display = createDialog ["RscDisplayEmpty", false];
 if (isNull _display) exitWith {};
 
 private _values = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -182,10 +181,10 @@ if (_uid regexMatch "^[0-9]{17}$") then {
     _steamLink ctrlCommit 0;
 };
 
-private _close = _display ctrlCreate ["RscButtonMenu", 2];
+private _close = _display ctrlCreate ["RscButtonMenu", -1];
 _close ctrlSetPosition [_dialogX + 0.74 * _width, _dialogY + 0.865 * _height, 0.235 * _width, 0.075 * _height];
 _close ctrlSetText "CLOSE";
 _close ctrlSetFont "RobotoCondensedBold";
 _close ctrlSetFontHeight (0.019 * safeZoneH);
 _close ctrlCommit 0;
-_close ctrlAddEventHandler ["ButtonClick", {closeDialog 2}];
+_close ctrlAddEventHandler ["ButtonClick", {(ctrlParent (_this # 0)) closeDisplay 2}];

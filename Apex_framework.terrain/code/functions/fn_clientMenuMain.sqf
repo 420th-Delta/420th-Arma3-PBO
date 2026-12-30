@@ -156,6 +156,13 @@ if (_type isEqualTo 'B9') exitWith {
 	systemChat 'Loading Player Profile...';
 	[123,player] remoteExecCall ['QS_fnc_remoteExec',2,FALSE];
 };
+if (_type isEqualTo 'B12') exitWith {
+	closeDialog 2;
+	0 spawn {
+		uiSleep 0.1;
+		if (!dialog) then {['open'] call TGC_fnc_playerProfileSearch};
+	};
+};
 if (_type isEqualTo 'B10') exitWith {
 	closeDialog 2;
 	['onUnload'] call (missionNamespace getVariable 'QS_fnc_clientMenuMain');
