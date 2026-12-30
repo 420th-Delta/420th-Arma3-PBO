@@ -367,7 +367,10 @@ if ((typeOf _entity) isEqualTo 'B_CargoNet_01_ammo_F') then {
 if ((typeOf _entity) isEqualTo 'I_C_Plane_Civil_01_F') then {
 	[_entity] call (missionNamespace getVariable 'QS_fnc_Q51');
 };
-if ((typeOf _entity) isEqualTo 'B_Heli_Light_01_F') then {
+if ((typeOf _entity) in [
+	'B_Heli_Light_01_F',
+	'B_Heli_Light_01_dynamicLoadout_F'
+]) then {
 	_entity addWeaponTurret ['CMFlareLauncher',[-1]];
 	_entity addMagazineTurret ['300Rnd_CMFlare_Chaff_Magazine',[-1]];
 };
