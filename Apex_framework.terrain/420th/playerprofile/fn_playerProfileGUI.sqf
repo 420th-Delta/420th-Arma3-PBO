@@ -164,13 +164,23 @@ private _rowGap = 0.008 * _height;
 } forEach [_leftStats, _rightStats];
 
 private _steamID = _display ctrlCreate ["RscText", -1];
-_steamID ctrlSetPosition [_dialogX + _padding, _dialogY + 0.865 * _height, 0.65 * _width, 0.055 * _height];
+_steamID ctrlSetPosition [_dialogX + _padding, _dialogY + 0.865 * _height, 0.39 * _width, 0.055 * _height];
 _steamID ctrlSetText format ["Steam ID: %1", _uid];
 _steamID ctrlSetTextColor [0.62, 0.65, 0.68, 1];
 _steamID ctrlSetFont "RobotoCondensed";
 _steamID ctrlSetFontHeight (0.016 * safeZoneH);
 _steamID ctrlEnable false;
 _steamID ctrlCommit 0;
+
+if (_uid regexMatch "^[0-9]{17}$") then {
+    private _steamLink = _display ctrlCreate ["RscStructuredText", -1];
+    _steamLink ctrlSetPosition [_dialogX + 0.42 * _width, _dialogY + 0.875 * _height, 0.30 * _width, 0.055 * _height];
+    _steamLink ctrlSetStructuredText parseText format [
+        "<t align='center' font='RobotoCondensed' size='0.8' underline='1'><a color='#72C9FF' href='https://steamcommunity.com/profiles/%1'>View Steam Profile</a></t>",
+        _uid
+    ];
+    _steamLink ctrlCommit 0;
+};
 
 private _close = _display ctrlCreate ["RscButtonMenu", 2];
 _close ctrlSetPosition [_dialogX + 0.74 * _width, _dialogY + 0.865 * _height, 0.235 * _width, 0.075 * _height];
