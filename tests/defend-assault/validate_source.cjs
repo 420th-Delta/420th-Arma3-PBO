@@ -16,6 +16,9 @@ function balanced(source, name) {
       const end = source.indexOf('*/', i + 2);
       assert(end >= 0, `${name}: unterminated comment`);
       i = end + 2;
+    } else if (source.startsWith('*/', i)) {
+      const line = source.slice(0, i).split('\n').length;
+      assert.fail(`${name}:${line}: unexpected block comment terminator */`);
     } else if ('"\''.includes(source[i])) {
       const quote = source[i++];
       let closed = false;

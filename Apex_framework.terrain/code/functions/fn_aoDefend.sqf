@@ -696,7 +696,6 @@ for '_x' from 0 to 1 step 0 do {
 	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_timeNow > _armorInitialSpawnDelay) then {
 		if (_timeNow > _armorCheckDelay) then {
-			*/
 			{
 				if (!canMove _x) then {
 					_x setDamage [1,TRUE];
