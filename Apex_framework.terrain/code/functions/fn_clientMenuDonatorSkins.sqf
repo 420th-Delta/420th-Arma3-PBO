@@ -50,8 +50,9 @@ if (_type isEqualTo 'Data') exitWith {
 	if (isNull _display) exitWith {};
 	lbClear 1804;
 	{
-		_x params [['_displayName',''],['_textureSlots',[]],['_vehicleName',''],['_vehicleClasses',[]]];
+		_x params [['_displayName',''],['_textureSlots',[]],['_vehicleName',''],['_vehicleClasses',[]],['_listingId',0,[0]]];
 		private _index = lbAdd [1804,_displayName];
+		lbSetValue [1804,_index,_listingId];
 		lbSetData [1804,_index,str [_textureSlots,_vehicleClasses,_vehicleName]];
 		private _preview = '';
 		{
@@ -118,6 +119,19 @@ if (_type isEqualTo 'Apply') exitWith {
 	{
 		_target setObjectTextureGlobal [_forEachIndex,_x];
 	} forEach _resolvedTextures;
+
+	// Rate-limit reports only. Switching skins or reopening the menu keeps each timer.
+	private _listingId = lbValue [1804,_index];
+	if (_listingId > 0) then {
+		private _now = diag_tickTime;
+		private _cooldowns = missionNamespace getVariable ['TGC_cosmeticUsageCooldowns',createHashMap];
+		if (_now >= (_cooldowns getOrDefault [_listingId,0])) then {
+			_cooldowns set [_listingId,_now + 30];
+			missionNamespace setVariable ['TGC_cosmeticUsageCooldowns',_cooldowns,FALSE];
+			[player,_listingId] remoteExecCall ['QS_fnc_serverRecordCosmeticUsage',2];
+		};
+	};
+
 	private _text = parseText (format ['Applied %1 to your %2.',lbText [1804,_index],_targetName]);
 	(missionNamespace getVariable 'QS_managed_hints') pushBack [5,FALSE,5,-1,_text,[],-1];
 };

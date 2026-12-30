@@ -240,6 +240,7 @@ class CfgRemoteExec {
 		class QS_fnc_clientReceiveAircraftProjectile {allowedTargets = 1; jip = 0;};
 		class QS_fnc_serverAIIntelDelta {allowedTargets = 2;};
 		class QS_fnc_serverGetDonatorSkins {allowedTargets = 2;};
+		class QS_fnc_serverRecordCosmeticUsage {allowedTargets = 2; jip = 0;};
 		class QS_fnc_serverPrivateChannels {allowedTargets = 2;};
 		class QS_fnc_serverPMC {allowedTargets = 2;};
 		class QS_fnc_serverSetEntityFeatureType {allowedTargets = 2; jip = 0;};

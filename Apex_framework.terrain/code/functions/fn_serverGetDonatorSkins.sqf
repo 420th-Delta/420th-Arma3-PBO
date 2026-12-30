@@ -26,8 +26,8 @@ private _requestOwner = remoteExecutedOwner;
 // State per UID: [next request time, query in flight, cache expiry, skins,
 // waiting owners]. Reserve the state in this unscheduled RemoteExec handler so
 // simultaneous requests cannot all spawn database workers.
-private _states = missionNamespace getVariable ['TGC_donatorSkinRequestStates',createHashMap];
-missionNamespace setVariable ['TGC_donatorSkinRequestStates',_states,FALSE];
+private _states = serverNamespace getVariable ['TGC_donatorSkinRequestStates',createHashMap];
+serverNamespace setVariable ['TGC_donatorSkinRequestStates',_states];
 private _now = diag_tickTime;
 private _state = _states getOrDefault [_uid,[0,FALSE,0,[],[]]];
 _state params ['_nextRequest','_inFlight','_cacheExpiry','_cachedSkins','_waitingOwners'];
@@ -98,7 +98,7 @@ _states set [_uid,[_now + 5,TRUE,_cacheExpiry,_cachedSkins,_waitingOwners]];
 				throw format ['getPlayerCosmeticSkins returned an unexpected value: %1',str _rows];
 			};
 			{
-				_x params [['_displayName',''],['_fileName',''],['_vehicleName',''],['_vehicleClassIds',''],['_texturePathList','']];
+				_x params [['_displayName',''],['_fileName',''],['_vehicleName',''],['_vehicleClassIds',''],['_texturePathList',''],['_listingId',0,[0]]];
 				private _fileNames = [];
 				{
 					if ([_x] call _fn_isPaaFileName) then {
@@ -119,7 +119,8 @@ _states set [_uid,[_now + 5,TRUE,_cacheExpiry,_cachedSkins,_waitingOwners]];
 						_displayName,
 						_textureSlots,
 						_vehicleName,
-						(_vehicleClassIds splitString ', ') select {_x isNotEqualTo ''}
+						(_vehicleClassIds splitString ', ') select {_x isNotEqualTo ''},
+						_listingId
 					];
 				};
 			} forEach _rows;
@@ -130,7 +131,7 @@ _states set [_uid,[_now + 5,TRUE,_cacheExpiry,_cachedSkins,_waitingOwners]];
 	};
 
 	// Include every owner that requested this UID while the query was in flight.
-	private _states = missionNamespace getVariable ['TGC_donatorSkinRequestStates',createHashMap];
+	private _states = serverNamespace getVariable ['TGC_donatorSkinRequestStates',createHashMap];
 	private _state = _states getOrDefault [_uid,[0,TRUE,0,[],[_requestOwner]]];
 	_state params ['_nextRequest','','','', '_waitingOwners'];
 	private _cacheDuration = [15,300] select _querySucceeded;

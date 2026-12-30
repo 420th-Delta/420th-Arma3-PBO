@@ -705,6 +705,7 @@ class CfgFunctions {
 			class serverAIIntelDelta {file = "code\functions\fn_serverAIIntelDelta.sqf";};
 			class serverEventHandler {file = "code\functions\fn_serverEventHandler.sqf";};
 			class serverGetDonatorSkins {file = "code\functions\fn_serverGetDonatorSkins.sqf";};
+			class serverRecordCosmeticUsage {file = "code\functions\fn_serverRecordCosmeticUsage.sqf";};
 			class serverPMC {file = "code\functions\fn_serverPMC.sqf";};
 			class serverPublishEntityState {file = "code\functions\fn_serverPublishEntityState.sqf";};
 			class serverPrivateChannels {file = "code\functions\fn_serverPrivateChannels.sqf";};
