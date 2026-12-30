@@ -637,6 +637,17 @@ if (_QS_actionName isEqualTo 'OpenBag') exitWith {
 	_QS_c;
 };
 if (_QS_actionName isEqualTo 'UserType') then {
+	// Jets bind the Eject shortcut to a scripted seat action. Protect before BIS moves the pilot.
+	if (
+		((toLowerANSI _QS_actionShortcutName) isEqualTo 'eject') &&
+		{_QS_player isEqualTo driver _QS_actionTarget} &&
+		{alive _QS_actionTarget} &&
+		{speed _QS_actionTarget >= 1} &&
+		{!(_QS_actionTarget getVariable ['bis_ejected',FALSE])} &&
+		{getNumber (configOf _QS_actionTarget >> 'EjectionSystem' >> 'EjectionSeatEnabled') == 1}
+	) then {
+		[_QS_player,_QS_actionTarget] call QS_fnc_clientProtectEjection;
+	};
 	_actionTextLower = toLower _QS_actionText;
 	if (_actionTextLower in [
 		(toLower (localize "$STR_DN_OUT_O_DOOR")),

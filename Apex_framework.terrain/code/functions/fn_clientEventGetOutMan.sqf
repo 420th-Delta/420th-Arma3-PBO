@@ -16,7 +16,11 @@ Description:
 	turret: Array - turret path
 __________________________________________________*/
 
-params ['_unit','_position','_vehicle','_turret','_isEject'];
+params ['_unit','_position','_vehicle','_turret',['_isEject',FALSE]];
+// BIS jet seats use moveOut instead of the native Eject action.
+if (_position isEqualTo 'driver' && {_isEject || {_vehicle getVariable ['bis_ejected',FALSE]}}) then {
+	[_unit,_vehicle] call QS_fnc_clientProtectEjection;
+};
 ['ACTIONS',objNull] call QS_fnc_clientVehicleAccess;
 private _isLocal = local _vehicle;
 player enableAIFeature ['CHECKVISIBLE',TRUE];

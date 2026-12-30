@@ -2798,10 +2798,15 @@ if (_case isEqualTo 127 && {isServer} && {_isRx} && {!_isRxJ}) then {
 	};
 	/*/ Player Profile request /*/
 	if (_case isEqualTo 123) then {
-		if (isServer && {_isRx}) then {
-			params ['','_target'];
-			[_target,_rxID] call TGC_fnc_requestPlayerProfile;
+		if (isServer && {_isRx} && {!_isRxJ}) then {
+			params ['',['_target',objNull,[objNull,'']],['_searchID',-1,[0]]];
+			[_target,_rxID,_searchID] call TGC_fnc_requestPlayerProfile;
 		};
+	};
+	/*/ Player Profile search results /*/
+	if (_case isEqualTo 128 && {hasInterface} && {_isRx} && {!_isRxJ} && {_rxID isEqualTo 2}) then {
+		params ['','_searchID','_profiles','_message'];
+		['results',_searchID,_profiles,_message] call TGC_fnc_playerProfileSearch;
 	};
 	/*/ Player Profile response /*/
 	if (_case isEqualTo 124) then {
