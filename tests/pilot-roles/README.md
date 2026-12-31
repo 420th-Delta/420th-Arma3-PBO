@@ -21,3 +21,26 @@ The current configuration has no terrain-specific overrides.
 
 These are in-engine checks; source validation alone cannot confirm multiplayer
 UI, radio, spawn locality, or queue timing.
+
+## Fighter Pilot ejection
+
+On a test client with the Fighter Pilot role, watch this expression in the
+debug console while flying a Black Wasp outside the safe zone.
+
+```sqf
+[isDamageAllowed player, (player getVariable ['QS_ejectProtectedUntil',-1]) - diag_tickTime]
+```
+
+1. Use the Eject key, then repeat with the action menu in a fresh jet.
+   Damage should switch off as ejection begins. The remaining time starts
+   near five seconds and never resets on seat separation or chute deployment.
+   Damage should return on the first frame after expiry. Check both a high
+   ejection and one where the parachute opens within five seconds.
+2. Repeat in a plane with the native Eject prompt. Canceling should leave
+   damage unchanged. Confirming should start the timer on exit.
+3. Check a normal ground exit, a passenger bailout, a helicopter exit and a
+   different role. None should start the mission timer.
+4. Start with damage already disabled and confirm it stays disabled after
+   expiry. Respawning during the timer must leave the new unit unaffected.
+5. Where the Apex plane ejection override runs, verify that a seat hitting
+   the ground within five seconds does not trigger its scripted pilot death.

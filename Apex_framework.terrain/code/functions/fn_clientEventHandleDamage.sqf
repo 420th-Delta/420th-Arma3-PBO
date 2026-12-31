@@ -13,7 +13,13 @@ Description:
 	-
 ___________________________________________________________________/*/
 
-if (local (_this # 0) && {_this call TGC_fnc_isFriendlyFire}) exitWith {
+// Cover the frame in which BIS releases its own ejection-seat protection.
+if (
+	local (_this # 0) && {
+		diag_tickTime < ((_this # 0) getVariable ['QS_ejectProtectedUntil',-1]) ||
+		{_this call TGC_fnc_isFriendlyFire}
+	}
+) exitWith {
     if ((_this # 5) >= 0) then {(_this # 0) getHitIndex (_this # 5)} else {damage (_this # 0)}
 };
 params ['_unit','','_damage','_source','_projectile','_hitPartIndex','_instigator','','_directHit'];

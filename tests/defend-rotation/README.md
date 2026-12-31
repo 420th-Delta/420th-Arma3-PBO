@@ -23,6 +23,20 @@ On an Arma test server, verify:
   an active AO through the cycle path; that committed ending consumes it.
 - Restart the mission: the first AO has no inherited restriction.
 
+## Defend player count
+
+- Start a Classic Defend with BLUFOR players inside and outside twice the AO
+  radius. Use an AO where HQ is offset from the AO center. Check the server
+  RPT for `[Defend] START`. Its `blufor` field should count only human WEST
+  players inside that circle, and `radius` should equal twice `QS_aoSize`.
+  The separate `nearbyUnits` field still reports the HQ admission check.
+- Start with 20 qualifying players. Move another player inside the circle,
+  disconnect players and extend to Mega Defense. The initial tier should stay
+  at 35 regular infantry and zero regular armor. A fresh Defend with 21
+  qualifying players should use 50 infantry and two armor slots.
+- Force Defend with no qualifying players. Expect `blufor=0` and the lowest
+  tier of 20 regular infantry, even when players arrive afterward.
+
 ## Main AO Management
 
 Use two staff clients on a Classic server. Reopen the menu after each action.

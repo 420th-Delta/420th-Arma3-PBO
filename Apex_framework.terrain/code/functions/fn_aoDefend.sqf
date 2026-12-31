@@ -38,7 +38,7 @@ private [
 	'_jetInitialDelay','_jetSpawnDelay','_jetTrackedCount','_QS_flyByHeight','_updatePlayers','_playerVehicles','_unit','_helicopters','_helicoptersToSpawn',
 	'_helicopterTypes','_helicopterType','_helicopterArray','_helicopterInitialDelay','_helicopter','_paratroopers',
 	'_paratroopersToSpawn','_paratrooperTypes','_paratrooperArray','_paratrooperInitialDelay','_paratrooper','_paratrooperType',
-	'_QS_flyByType','_QS_flyBySpeed','_QS_flyByAltitude','_allPlayersCount','_exitSuccess','_exitFail','_defendMessages',
+	'_QS_flyByType','_QS_flyBySpeed','_QS_flyByAltitude','_exitSuccess','_exitFail','_defendMessages',
 	'_durationAlmostOver','_durationAlmostOverHint','_heli','_heliParaGrp','_heliParaCheckDelay','_paratroopers2','_paratrooper2InitialDelay',
 	'_LorR','_vPara','_vParaTypes','_vParaType','_vParaV','_vParaInitialDelay','_vParaHeightMin','_vParaHeightRandom','_vParaDelay','_vParaArray',
 	'_vParaToSpawn','_grp3','_openHeight','_QS_priorMissionStatistics','_currentStats','_defendStats','_vehicleReammoDelay','_groundTransportSpawned',
@@ -73,7 +73,6 @@ private _fn_logDefendSkip = {
 };
 if ((time < 300) && {!_megaDefense} && {!_staffDefense}) exitWith {['MISSION_TIME',time] call _fn_logDefendSkip;};
 // End Updated Code
-_allPlayersCount = count allPlayers;
 /* Legacy Code as of 9.9.2026 */
 //|if ((diag_fps < 13) && ((missionNamespace getVariable 'QS_forceDefend') isEqualTo 0)) exitWith {missionNamespace setVariable ['QS_defendActive',FALSE,TRUE];};
 //|if (((count ((units WEST) inAreaArray [(missionNamespace getVariable 'QS_HQpos'),500,500,0,FALSE,-1])) < 4) && ((missionNamespace getVariable 'QS_forceDefend') isEqualTo 0)) exitWith {missionNamespace setVariable ['QS_defendActive',FALSE,TRUE];};
@@ -132,7 +131,14 @@ isNil {
 	_admitted = TRUE;
 };
 if (!_admitted) exitWith {['DEFEND_PAUSED',_generation] call _fn_logDefendSkip;};
-diag_log format ['[Defend] START missionTime=%1 ao=%2 epoch=%3 countBefore=%4 countAfter=%5 blockBefore=%6 blockAfter=%7 previousRestricted=%8 rawForce=%9 effectiveForce=%10 forceAfter=%11 source=%12 fps=%13 nearbyUnits=%14 roll=%15 staff=%16',time,_defendLogAOId,_defendLogEpoch,_defendLogCountBefore,missionNamespace getVariable 'QS_defendCount',_defendLogBlockBefore,missionNamespace getVariable ['QS_defend_blockNext',FALSE],_defendLogRestricted,_defendLogForceBefore,_defendForce,missionNamespace getVariable 'QS_forceDefend',_defendLogSource,_defendLogFPS,_defendLogNearbyUnits,_defendLogRoll,_defendLogStaff];
+// Match Classic AO's BLUFOR filter, centered on the current AO before markers move to HQ.
+private _allPlayers = allPlayers;
+private _countRadius = 2 * (missionNamespace getVariable 'QS_aoSize');
+private _countArea = [missionNamespace getVariable 'QS_AOpos',_countRadius,_countRadius,0,FALSE];
+private _defendPlayerCount = {
+	isPlayer _x && {!(_x isKindOf 'HeadlessClient_F')} && {(side (group _x)) isEqualTo WEST}
+} count (_allPlayers inAreaArray _countArea);
+diag_log format ['[Defend] START missionTime=%1 ao=%2 epoch=%3 countBefore=%4 countAfter=%5 blockBefore=%6 blockAfter=%7 previousRestricted=%8 rawForce=%9 effectiveForce=%10 forceAfter=%11 source=%12 fps=%13 nearbyUnits=%14 roll=%15 staff=%16 blufor=%17 radius=%18',time,_defendLogAOId,_defendLogEpoch,_defendLogCountBefore,missionNamespace getVariable 'QS_defendCount',_defendLogBlockBefore,missionNamespace getVariable ['QS_defend_blockNext',FALSE],_defendLogRestricted,_defendLogForceBefore,_defendForce,missionNamespace getVariable 'QS_forceDefend',_defendLogSource,_defendLogFPS,_defendLogNearbyUnits,_defendLogRoll,_defendLogStaff,_defendPlayerCount,_countRadius];
 _defendMessages = [
 	localize 'STR_QS_Chat_010',
 	localize 'STR_QS_Chat_011',
@@ -155,7 +161,6 @@ _centerPos = missionNamespace getVariable 'QS_HQpos';
 if (!isNil 'QS_fnc_aoPressure') then {['DROP_RESET','DEFENSE'] call QS_fnc_aoPressure;};
 // End Updated Code
 _centerPos params ['_centerPosX','_centerPosY','_centerPosZ'];
-private _allPlayers = allPlayers;
 _taskID = 'QS_IA_TASK_DEFENDHQ';
 [_taskID,TRUE,[localize 'STR_QS_Task_010',localize 'STR_QS_Task_011',localize 'STR_QS_Task_011'],_centerPos,'AUTOASSIGNED',5,FALSE,TRUE,'Defend',TRUE] call (missionNamespace getVariable 'BIS_fnc_setTask');
 _timeNow = time;
@@ -216,15 +221,20 @@ if (_QS_worldName isEqualTo 'Tanoa') then {
 } else {
 	_fn_blacklist = {TRUE};
 };
+// Select once for the entire Defend, including Mega extensions. Zero uses the lowest tier.
+private _defendTier = {_defendPlayerCount > _x} count [5,10,15,20,30,40,50,60];
+_infantryMaxSpawned         = [ 20, 25, 30, 35, 50, 75,100,125,150] select _defendTier;
+_infantrySpawnDistanceFixed = [200,200,225,225,250,275,300,325,350] select _defendTier;
+_armorMaxSpawned            = [  0,  0,  0,  0,  2,  3,  4,  5,  7] select _defendTier;
+_uavMaxSpawned              = [  1,  1,  1,  1,  2,  2,  3,  4,  4] select _defendTier;
+_jetsToSpawn                = [  0,  0,  0,  0,  1,  2,  2,  3,  4] select _defendTier;
+_groundTransportMaxSpawned  = [  0,  0,  1,  1,  2,  3,  4,  5,  6] select _defendTier;
+_helicoptersToSpawn         = [  0,  0,  1,  1,  2,  2,  3,  3,  4] select _defendTier;
+_paratroopersToSpawn        = [  0,  0,  0,  0,  5, 10, 15, 20, 20] select _defendTier;
+_vParaToSpawn               = [  0,  0,  1,  1,  2,  3,  4,  5,  6] select _defendTier;
+
 _QS_uavs = TRUE;
 _uavInitialSpawnDelay = 0;
-_uavMaxSpawned = 1;
-if (_allPlayersCount > 0) then {_uavMaxSpawned = 1;};
-if (_allPlayersCount > 10) then {_uavMaxSpawned = 1;};
-if (_allPlayersCount > 20) then {_uavMaxSpawned = 2;};
-if (_allPlayersCount > 30) then {_uavMaxSpawned = 2;};
-if (_allPlayersCount > 40) then {_uavMaxSpawned = 3;};
-if (_allPlayersCount > 50) then {_uavMaxSpawned = 4;};
 _uavArray = [];
 _uavCheckDelay = time + 5;
 _uavSpawnDelay = time + 5;
@@ -234,39 +244,9 @@ _uav = objNull;
 _uavFlyInHeight = 750; // Previously: 600 + (random 1400)
 _QS_infantry = TRUE;
 _infantryInitialSpawnDelay = time + 60;
-
-private _infantryLimit_0 = 20; // Previously: 30
-private _infantryLimit_1 = 25; // Previously: 40
-private _infantryLimit_2 = 30;
-private _infantryLimit_3 = 35;
-private _infantryLimit_4 = 50;
-private _infantryLimit_5 = 75;
-private _infantryLimit_6 = 100;
-private _infantryLimit_7 = 125;
-private _infantryLimit_8 = 150;
-
-if (_allPlayersCount > 0) then {_infantryMaxSpawned = _infantryLimit_0;};
-if (_allPlayersCount > 5) then {_infantryMaxSpawned = _infantryLimit_1;};
-if (_allPlayersCount > 10) then {_infantryMaxSpawned = _infantryLimit_2;};
-if (_allPlayersCount > 15) then {_infantryMaxSpawned = _infantryLimit_3;};
-if (_allPlayersCount > 20) then {_infantryMaxSpawned = _infantryLimit_4;};
-if (_allPlayersCount > 30) then {_infantryMaxSpawned = _infantryLimit_5;};
-if (_allPlayersCount > 40) then {_infantryMaxSpawned = _infantryLimit_6;};
-if (_allPlayersCount > 50) then {_infantryMaxSpawned = _infantryLimit_7;};
-if (_allPlayersCount > 60) then {_infantryMaxSpawned = _infantryLimit_8;};
-
 _infantryArray = [];
 _infantryCheckDelay = _tickTimeNow + 5;
 _infantrySpawnDelay = time + 5;
-
-// _infantrySpawnDistanceFixed = 250;
-if (_allPlayersCount > 0) then {_infantrySpawnDistanceFixed = 200;};
-if (_allPlayersCount > 10) then {_infantrySpawnDistanceFixed = 225;};
-if (_allPlayersCount > 20) then {_infantrySpawnDistanceFixed = 250;};
-if (_allPlayersCount > 30) then {_infantrySpawnDistanceFixed = 275;};
-if (_allPlayersCount > 40) then {_infantrySpawnDistanceFixed = 300;};
-if (_allPlayersCount > 50) then {_infantrySpawnDistanceFixed = 325;};
-if (_allPlayersCount > 60) then {_infantrySpawnDistanceFixed = 350;};
 
 _infantrySpawnDistanceRandom = 10;
 _infantrySpawnDistanceFromPlayer = 10;
@@ -289,20 +269,6 @@ if (worldName isEqualTo 'Stratis') then {
 _infType = '';
 _QS_armor = TRUE;
 _armorInitialSpawnDelay = time + 10 + (random 30);
-if (_allPlayersCount > 0) then {_armorMaxSpawned = 0;};
-if (_allPlayersCount > 10) then {_armorMaxSpawned = 1;};
-if (_allPlayersCount > 20) then {_armorMaxSpawned = 2;};
-if (_allPlayersCount > 30) then {_armorMaxSpawned = 3;};
-if (_allPlayersCount > 40) then {_armorMaxSpawned = 4;};
-if (_allPlayersCount > 50) then {_armorMaxSpawned = 5;};
-if (_allPlayersCount > 60) then {_armorMaxSpawned = 6;};
-/*
-if (_armorMaxSpawned < 2) then {
-	if ((missionNamespace getVariable ['QS_AI_targetsKnowledge_threat_armor',0]) > 1) then {
-		_armorMaxSpawned = _armorMaxSpawned max 2;
-	};
-};
-*/
 _armorArray = [];
 _armorCheckDelay = time + 5;
 _armorSpawnDelay = time + 5;
@@ -315,14 +281,6 @@ _armorType = '';
 _QS_groundTransport = FALSE;
 if ((random 1) > 0.033) then {_QS_groundTransport = TRUE;};
 _groundTransportInitialSpawnDelay = time + 90 + (random 30);
-if (_allPlayersCount > 0) then {_groundTransportMaxSpawned = 0;};
-if (_allPlayersCount > 10) then {_groundTransportMaxSpawned = 1;};
-if (_allPlayersCount > 20) then {_groundTransportMaxSpawned = 2;};
-if (_allPlayersCount > 30) then {_groundTransportMaxSpawned = 3;};
-if (_allPlayersCount > 40) then {_groundTransportMaxSpawned = 4;};
-if (_allPlayersCount > 50) then {_groundTransportMaxSpawned = 5;};
-if (_allPlayersCount > 60) then {_groundTransportMaxSpawned = 6;};
-
 _groundTransportSpawned = 0;
 _groundTransportArray = [];
 _groundTransportCheckDelay = time + 30;
@@ -337,28 +295,13 @@ _spawnPos = [0,0,0];
 _index = 0;
 _grp = grpNull;
 _QS_airSuperiority = TRUE && (!(worldName in ['Stratis']));
-if (_allPlayersCount > 0) then {_jetsToSpawn = 0;};
-if (_allPlayersCount > 10) then {_jetsToSpawn = 0;};
-if (_allPlayersCount > 20) then {_jetsToSpawn = 1;};
-if (_allPlayersCount > 30) then {_jetsToSpawn = 1;};
-if (_allPlayersCount > 40) then {_jetsToSpawn = 2;};
-if (_allPlayersCount > 50) then {_jetsToSpawn = 2;};
-if (_allPlayersCount > 60) then {_jetsToSpawn = 2;};
 _jetType = selectRandomWeighted (['defend_jettypes_1'] call QS_data_listVehicles);
 _jetArray = [];
 _jetInitialDelay = time + (120 + (random 180));
 _jetSpawnDelay = 120;
 _jet = objNull;
 _helicopters = TRUE;
-_helicoptersToSpawn = 1;
-if (_allPlayersCount > 0) then {_helicoptersToSpawn = 0;};
-if (_allPlayersCount > 10) then {_helicoptersToSpawn = 1;};
-if (_allPlayersCount > 20) then {_helicoptersToSpawn = 2;};
-if (_allPlayersCount > 30) then {_helicoptersToSpawn = 2;};
-if (_allPlayersCount > 40) then {_helicoptersToSpawn = 3;};
-if (_allPlayersCount > 50) then {_helicoptersToSpawn = 3;};
-if (_allPlayersCount > 60) then {_helicoptersToSpawn = 4;};
-if (_allPlayersCount > 20) then {
+if (_defendPlayerCount > 20) then {
 	if (worldName in ['Tanoa','Enoch','Stratis']) then {
 		_helicopterTypes = ['defend_helitypes_1'] call QS_data_listVehicles;
 	} else {
@@ -383,18 +326,6 @@ if ((random 1) > 0.666) then {
 } else {
 	_paratroopers2 = FALSE;
 };
-if (!(_paratroopers)) then {
-	_infantryMaxSpawned = round (_infantryMaxSpawned * 1.25);
-	if (!(_paratroopers2)) then {
-		_infantryMaxSpawned = round (_infantryMaxSpawned * 1.25);
-	};
-};
-if (_allPlayersCount > 0) then {_paratroopersToSpawn = 0;};
-if (_allPlayersCount > 10) then {_paratroopersToSpawn = 0;};
-if (_allPlayersCount > 20) then {_paratroopersToSpawn = 5;};
-if (_allPlayersCount > 30) then {_paratroopersToSpawn = 10;};
-if (_allPlayersCount > 40) then {_paratroopersToSpawn = 15;};
-if (_allPlayersCount > 50) then {_paratroopersToSpawn = 20;};
 _paratrooperTypes = ['defend_paratypes_1'] call QS_data_listUnits;
 _paratrooperType = '';
 _paratrooperArray = [];
@@ -413,14 +344,6 @@ _vParaHeightMin = 100;
 _vParaHeightRandom = 150;
 _vParaDelay = time + 4;
 _vParaArray = [];
-_vParaToSpawn = 0;
-if (_allPlayersCount > 0) then {_vParaToSpawn = 0;};
-if (_allPlayersCount > 10) then {_vParaToSpawn = 1;};
-if (_allPlayersCount > 20) then {_vParaToSpawn = 2;};
-if (_allPlayersCount > 30) then {_vParaToSpawn = 3;};
-if (_allPlayersCount > 40) then {_vParaToSpawn = 4;};
-if (_allPlayersCount > 50) then {_vParaToSpawn = 5;};
-if (_allPlayersCount > 60) then {_vParaToSpawn = 6;};
 
 _QS_flyBy = TRUE;
 
@@ -446,7 +369,7 @@ if ((random 1) > 0.666) then {
 };
 private _setupEnd = time + 2;
 waitUntil {sleep 0.1; time >= _setupEnd || {missionNamespace getVariable 'QS_defend_terminate'}};
-if (_allPlayersCount > 20) then {
+if ((count _allPlayers) > 20) then {
 	if ((random 1) > 0.366) then {
 		if (isClass (missionConfigFile >> 'CfgSounds' >> 'Bells')) then {
 			['playSound','Bells'] remoteExec ['QS_fnc_remoteExecCmd',-2,FALSE];
@@ -504,7 +427,7 @@ if (isNil {missionProfileNamespace getVariable 'QS_defend_stat_2'}) then {
 		saveMissionProfileNamespace;
 	};
 };
-_currentStats = [_allPlayersCount,(count (allPlayers inAreaArray [(missionNamespace getVariable 'QS_hqPos'),300,300,0,FALSE])),0,0,_exitSuccess];
+_currentStats = [count _allPlayers,(count (allPlayers inAreaArray [(missionNamespace getVariable 'QS_hqPos'),300,300,0,FALSE])),0,0,_exitSuccess];
 private _unitGroup = grpNull;
 private _groupLeader = objNull;
 missionNamespace setVariable ['QS_defend_blockTimeout',FALSE,FALSE]; //missionNamespace setVariable ['QS_defend_blockTimeout',((random 1) > 0.95),FALSE];
@@ -541,7 +464,8 @@ private _assaultWorker = ['RUN',[],_defendEpoch,_centerPos] spawn QS_fnc_defendA
 private _taruFlights = [];
 private _taruNext = 0;
 private _taruSince = 0;
-private _taruBand = -1;
+private _taruHighPopulation = _defendPlayerCount >= 20;
+private _taruCap = [3,1] select _taruHighPopulation;
 // DEFENSE_TARU_STATE_END
 // End Updated Code
 diag_log 'Defend AO 1';
@@ -575,18 +499,12 @@ for '_x' from 0 to 1 step 0 do {
 	// MEGA_DEFENSE_CONVERT_END
 // End Updated Code
 	_allPlayers = allPlayers;
-	_allPlayersCount = count _allPlayers;
 	_allArray = _allArray select {(alive _x)};
 // Added Code
 	// Infantry movement is owned by the one-second assault worker.
 // End Updated Code
 	if ((missionNamespace getVariable ['QS_enemyUAVSpawningEnabled',FALSE]) && {_timeNow > _uavInitialSpawnDelay}) then {
 		if (_timeNow > _uavCheckDelay) then {
-			// Maintained live cap follows the current player count.
-			_uavMaxSpawned = 1;
-			if (_allPlayersCount > 20) then {_uavMaxSpawned = 2;};
-			if (_allPlayersCount > 40) then {_uavMaxSpawned = 3;};
-			if (_allPlayersCount > 50) then {_uavMaxSpawned = 4;};
 			_uavArray = _uavArray select {(alive _x) && {canMove _x}};
 			if (_timeNow > _uavSpawnDelay) then {
 				if ((count _uavArray) < _uavMaxSpawned) then {
@@ -605,7 +523,7 @@ for '_x' from 0 to 1 step 0 do {
 					private _perfCrew = ['aoDefend.createVehicleCrew',1,[typeOf _uav,netId _uav]] call QS_fnc_perfBegin;
 					_grp = createVehicleCrew _uav;
 					[_perfCrew,count (crew _uav)] call QS_fnc_perfEnd;
-					if (_allPlayersCount >= 15) then {
+					if (_defendPlayerCount >= 15) then {
 						[_uav,1,[]] call _fn_vehicleLoadouts;
 					} else {
 						{ 
@@ -651,18 +569,6 @@ for '_x' from 0 to 1 step 0 do {
 	};
 	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if ((_timeNow > _infantryInitialSpawnDelay) && {(_tickTimeNow > _infantryCheckDelay)}) then {
-		if (_allPlayersCount > 0) then {_infantryMaxSpawned = _infantryLimit_0;};
-		if (_allPlayersCount > 5) then {_infantryMaxSpawned = _infantryLimit_1;};
-		if (_allPlayersCount > 10) then {_infantryMaxSpawned = _infantryLimit_2;};
-		if (_allPlayersCount > 15) then {_infantryMaxSpawned = _infantryLimit_3;};
-		if (_allPlayersCount > 20) then {_infantryMaxSpawned = _infantryLimit_4;};
-		if (_allPlayersCount > 30) then {_infantryMaxSpawned = _infantryLimit_5;};
-		if (_allPlayersCount > 40) then {_infantryMaxSpawned = _infantryLimit_6;};
-		if (_allPlayersCount > 50) then {_infantryMaxSpawned = _infantryLimit_7;};
-		if (_allPlayersCount > 60) then {_infantryMaxSpawned = _infantryLimit_8;};
-		if (_extended) then {
-			_infantryMaxSpawned = round (_infantryMaxSpawned * 1.25);
-		};
 		_infantryArray = _infantryArray select {(alive _x)};
 		if ((count _infantryArray) < _infantryMaxSpawned) then {
 			_index = 0;
@@ -708,17 +614,9 @@ for '_x' from 0 to 1 step 0 do {
 			private _size = count (QS_core_groups_map getOrDefault [toLowerANSI _infType,[]]);
 			private _room = _infantryMaxSpawned - count _infantryArray;
 			if (_size <= 0 || {_size > _room}) exitWith {};
-			private _connected = {isPlayer _x && {!(_x isKindOf 'HeadlessClient_F')}} count allPlayers;
-			private _band = [0,1] select (_connected >= 20);
-			if (_band isNotEqualTo _taruBand) then {_taruSince = 0; _taruBand = _band;};
 			_taruFlights = _taruFlights select {!scriptDone (_x # 1)};
-			private _cap = [3,1] select (_connected >= 20);
-			private _ready = diag_fps >= 18 && {_room >= _size + 1} && {_tickTimeNow >= _taruNext} && {count _taruFlights < _cap};
-			
-			// Disabled
-			// if (_connected > 0 && {_connected < 20} && {_room >= _size + 1} && {diag_fps >= 18} && {!_ready}) exitWith {};
-
-			private _lift = ['TARU_POLICY',_connected,_taruSince,_size,_ready,random 1] call QS_fnc_AIXHeliInsert;
+			private _ready = diag_fps >= 18 && {_room >= _size + 1} && {_tickTimeNow >= _taruNext} && {count _taruFlights < _taruCap};
+			private _lift = ['TARU_POLICY',_defendPlayerCount,_taruSince,_size,_ready,random 1] call QS_fnc_AIXHeliInsert;
 			private _flight = [];
 			private _drop = +_spawnPos;
 			private _entry = [];
@@ -763,11 +661,11 @@ for '_x' from 0 to 1 step 0 do {
 					_infantryArray pushBack (driver _heli);
 					private _exit = _centerPos getPos [2200,_centerPos getDir _entry];
 					_taruFlights pushBack [_heli,['TARU_DELIVER',_heli,_grp,_drop,_exit,_centerPos,'DEFENSE',_defendEpoch] spawn QS_fnc_AIXHeliInsert];
-					_taruNext = _tickTimeNow + ([45,240] select (_connected >= 20));
+					_taruNext = _tickTimeNow + ([45,240] select _taruHighPopulation);
 				};
 			};
 			if (isNull _grp || {units _grp isEqualTo []}) exitWith {};
-			if (_band isEqualTo 1) then {_taruSince = [_taruSince + count (units _grp),0] select _lift;};
+			if (_taruHighPopulation) then {_taruSince = [_taruSince + count (units _grp),0] select _lift;};
 			// DEFENSE_TARU_ADMIT_END
 // End Updated Code
 			{
@@ -798,22 +696,6 @@ for '_x' from 0 to 1 step 0 do {
 	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_timeNow > _armorInitialSpawnDelay) then {
 		if (_timeNow > _armorCheckDelay) then {
-			if (_allPlayersCount > 0) then {_armorMaxSpawned = 0;};
-			if (_allPlayersCount > 10) then {_armorMaxSpawned = 0;};
-			if (_allPlayersCount > 20) then {_armorMaxSpawned = 2;};
-			if (_allPlayersCount > 30) then {_armorMaxSpawned = 3;};
-			if (_allPlayersCount > 40) then {_armorMaxSpawned = 4;};
-			if (_allPlayersCount > 50) then {_armorMaxSpawned = 5;};
-			if (_allPlayersCount > 60) then {_armorMaxSpawned = 7;};
-			/*
-				Legacy threat-based minimum disabled in v01.10 so the advertised
-				player-tier combat-vehicle cap remains authoritative.
-				if (_armorMaxSpawned < 2) then {
-					if ((missionNamespace getVariable ['QS_AI_targetsKnowledge_threat_armor',0]) > 1) then {
-						_armorMaxSpawned = 2;
-					};
-				};
-			*/
 			{
 				if (!canMove _x) then {
 					_x setDamage [1,TRUE];
@@ -1240,12 +1122,6 @@ for '_x' from 0 to 1 step 0 do {
 	if (missionNamespace getVariable 'QS_defend_terminate') exitWith {_cancelled = TRUE;};
 	if (_QS_airSuperiority) then {
 		if (_timeNow > _jetInitialDelay) then {
-			// Maintained live cap follows the current player count.
-			_jetsToSpawn = 0;
-			if (_allPlayersCount > 20) then {_jetsToSpawn = 1;};
-			if (_allPlayersCount > 30) then {_jetsToSpawn = 2;};
-			if (_allPlayersCount > 50) then {_jetsToSpawn = 3;};
-			if (_allPlayersCount > 60) then {_jetsToSpawn = 4;};
 			_jetTrackedCount = count _jetArray;
 			_jetArray = _jetArray select {(alive _x) && {canMove _x}};
 			if ((count _jetArray) < _jetTrackedCount) then {
@@ -1565,6 +1441,7 @@ for '_x' from 0 to 1 step 0 do {
 		} else {
 			if (!(_blockMessageShown)) then {
 				_extended = TRUE;
+				_infantryMaxSpawned = round (_infantryMaxSpawned * 1.25);
 				missionNamespace setVariable ['QS_defend_blockTimeout',FALSE,FALSE];
 				_duration = serverTime + 600 + (random 600);
 // Added Code

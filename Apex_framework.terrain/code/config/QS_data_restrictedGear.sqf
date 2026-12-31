@@ -29,6 +29,7 @@ ___________________________________________*/
 	
 	// Magazines
 	[
+		'Lainie_Grenade',
 		'OSS_12G_10rnd_HE',
 		'OSS_12G_20rnd_HE',
 		'7rnd_DE50_Pyro',

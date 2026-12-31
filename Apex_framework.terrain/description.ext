@@ -441,6 +441,7 @@ class CfgFunctions {
 			class clientProjectileEventHitPart {file = "code\functions\fn_clientProjectileEventHitPart.sqf";};
 			class clientProjectileMapIcons {file = "code\functions\fn_clientProjectileMapIcons.sqf";};
 			class clientProjectileManager {file = "code\functions\fn_clientProjectileManager.sqf";};
+			class clientProtectEjection {file = "code\functions\fn_clientProtectEjection.sqf";};
 			class clientRadio {file = "code\functions\fn_clientRadio.sqf";};
 			class clientRepackMagazines {file = "code\functions\fn_clientRepackMagazines.sqf";};
 			class clientRequestMedevac {file = "code\functions\fn_clientRequestMedevac.sqf";};
@@ -705,6 +706,7 @@ class CfgFunctions {
 			class serverAIIntelDelta {file = "code\functions\fn_serverAIIntelDelta.sqf";};
 			class serverEventHandler {file = "code\functions\fn_serverEventHandler.sqf";};
 			class serverGetDonatorSkins {file = "code\functions\fn_serverGetDonatorSkins.sqf";};
+			class serverRecordCosmeticUsage {file = "code\functions\fn_serverRecordCosmeticUsage.sqf";};
 			class serverPMC {file = "code\functions\fn_serverPMC.sqf";};
 			class serverPublishEntityState {file = "code\functions\fn_serverPublishEntityState.sqf";};
 			class serverPrivateChannels {file = "code\functions\fn_serverPrivateChannels.sqf";};
@@ -891,6 +893,7 @@ class CfgFunctions {
             file = "420th\playerprofile";
             class initPlayerProfile { postInit = 1; };
             class playerProfileGUI {};
+            class playerProfileSearch {};
             class processPlayerProfileQueue { postInit = 1; };
             class receivePlayerProfile {};
             class requestPlayerProfile {};
@@ -2628,9 +2631,9 @@ class QS_RD_client_dialog_menu_main {
 			moving = 1;
 			idc = 1800;
 			x = 0.372583 * safezoneW + safezoneX;
-			y = 0.42 * safezoneH + safezoneY;
+			y = 0.3825 * safezoneH + safezoneY;
 			w = 0.145 * safezoneW;
-			h = 0.565 * safezoneH;
+			h = 0.6025 * safezoneH;
 			shadow = 0;
 			colorBackground[] = {0,0,0,0.7};
 			colorDisabled[] = {1,1,1,0.25};
@@ -2639,16 +2642,16 @@ class QS_RD_client_dialog_menu_main {
 			moving = 1;
 			idc = 1801;
 			x = 0.372583 * safezoneW + safezoneX;
-			y = 0.42 * safezoneH + safezoneY;
+			y = 0.3825 * safezoneH + safezoneY;
 			w = 0.145 * safezoneW;
-			h = 0.565 * safezoneH;
+			h = 0.6025 * safezoneH;
 		};
 		class QS_RD_client_dialog_menu_main_text_1: QS_RD_dialog_RscText {
 			moving = 1;
 			idc = 1000;
 			text = "$STR_QS_Dialogs_019";
 			x = 0.374500 * safezoneW + safezoneX;
-			y = 0.425 * safezoneH + safezoneY;
+			y = 0.3875 * safezoneH + safezoneY;
 			w = 0.0955624 * safezoneW;
 			h = 0.044 * safezoneH;
 			sizeEx = 0.04;
@@ -2660,7 +2663,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1200;
 			text = "media\images\insignia\comm_patch.paa";
 			x = 0.479294 * safezoneW + safezoneX;
-			y = 0.425 * safezoneH + safezoneY;
+			y = 0.3875 * safezoneH + safezoneY;
 			w = 0.030 * safezoneW;
 			h = 0.050 * safezoneH;
 			shadow = 0;
@@ -2669,7 +2672,7 @@ class QS_RD_client_dialog_menu_main {
 			moving = 1;
 			idc = 1002;
 			x = 0.375000 * safezoneW + safezoneX;
-			y = 0.48 * safezoneH + safezoneY;
+			y = 0.4425 * safezoneH + safezoneY;
 			w = 0.14 * safezoneW;
 			h = 0.025 * safezoneH;
 			sizeEx = 0.028;
@@ -2682,7 +2685,7 @@ class QS_RD_client_dialog_menu_main {
 			moving = 1;
 			idc = 1001;
 			x = 0.375000 * safezoneW + safezoneX;
-			y = 0.51 * safezoneH + safezoneY;
+			y = 0.4725 * safezoneH + safezoneY;
 			w = 0.14 * safezoneW;
 			h = 0.025 * safezoneH;
 			sizeEx = 0.028;
@@ -2696,7 +2699,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1600;
 			text = "";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.555 * safezoneH + safezoneY;
+			y = 0.5175 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2709,7 +2712,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1601;
 			text = "";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.5925 * safezoneH + safezoneY;
+			y = 0.555 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2723,7 +2726,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1602;
 			text = "";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.63 * safezoneH + safezoneY;
+			y = 0.5925 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2737,7 +2740,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1603;
 			text = "";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.6675 * safezoneH + safezoneY;
+			y = 0.63 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2751,7 +2754,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1605;
 			text = "";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.705 * safezoneH + safezoneY;
+			y = 0.6675 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2777,7 +2780,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1606;
 			text = "";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.7425 * safezoneH + safezoneY;
+			y = 0.705 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2790,7 +2793,7 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1607;
 			text = "Private Channels";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.78 * safezoneH + safezoneY;
+			y = 0.7425 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
@@ -2803,13 +2806,20 @@ class QS_RD_client_dialog_menu_main {
 			idc = 1608;
 			text = "My Profile";
 			x = 0.38 * safezoneW + safezoneX;
-			y = 0.8175 * safezoneH + safezoneY;
+			y = 0.78 * safezoneH + safezoneY;
 			w = 0.13 * safezoneW;
 			h = 0.0340016 * safezoneH;
 			sizeEx = 0.03;
 			onButtonClick = "['B9',(_this # 0)] call (missionNamespace getVariable 'QS_fnc_clientMenuMain');";
 			shadow = 0;
 			colorText[] = {1,1,1,1};
+		};
+		class QS_RD_client_dialog_menu_main_button_12: QS_RD_client_dialog_menu_main_button_9 {
+			idc = 1611;
+			text = "Search Profiles";
+			tooltip = "Find a player by in-game name";
+			y = 0.8175 * safezoneH + safezoneY;
+			onButtonClick = "['B12',(_this # 0)] call (missionNamespace getVariable 'QS_fnc_clientMenuMain');";
 		};
 		class QS_RD_client_dialog_menu_main_button_10: QS_RD_dialog_RscButton {
 			moving = 1;
