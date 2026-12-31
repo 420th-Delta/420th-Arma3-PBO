@@ -114,5 +114,6 @@ __________________________________________________________*/
 	['Sweden','media\images\flags\flag_Sweden.jpg','Mission'],
 	['Texas','media\images\flags\flag_Texas.jpg','Mission'],
 	['Thailand','media\images\flags\flag_Thailand.jpg','Mission'],
-	['Wales','media\images\flags\flag_Wales.jpg','Mission']
+	['Wales','media\images\flags\flag_Wales.jpg','Mission'],
+	['Philippines','media\images\flags\flag_Philippines.jpg','Mission']
 ]
